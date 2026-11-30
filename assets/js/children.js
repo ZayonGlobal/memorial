@@ -58,7 +58,7 @@ main.innerHTML = `
       <button class="toggle-btn" type="button" id="playall" aria-pressed="true">Play all</button>
     </div>
   </div>
-  <div class="wrap" style="padding-top:20px">
+  <div class="wrap" style="padding-top:20px;padding-bottom:clamp(56px,8vw,104px)">
     <h2 class="label" style="margin:0 0 18px;color:var(--gold)">In order of speaking</h2>
     <div class="playlist" id="playlist">
       ${kids.map((k, i) => `
@@ -72,20 +72,6 @@ main.innerHTML = `
       </button>`).join('')}
     </div>
     ${!kids.length ? '<p class="empty">The videos will be shared here soon.</p>' : ''}
-  </div>
-  <div class="wrap" style="padding-top:72px;padding-bottom:110px;display:flex;flex-wrap:wrap;gap:32px">
-    <div class="panel-dark reveal" style="flex:1 1 380px;min-width:0">
-      <p class="eyebrow" style="font-size:20px">What each of us shared</p>
-      <h2 class="h3" style="font-size:36px">Five questions</h2>
-      <ol class="qlist">
-        <li><span>1</span>A favourite memory of him</li>
-        <li><span>2</span>Something he taught me that I still live by</li>
-        <li><span>3</span>What people didn't know about him</li>
-        <li><span>4</span>What I miss most</li>
-        <li><span>5</span>My final words to him</li>
-      </ol>
-    </div>
-    <div class="panel-light reveal" style="flex:999 1 520px;min-width:0" id="transcript"></div>
   </div>
 </section>`;
 
@@ -144,9 +130,6 @@ function select(i) {
   document.querySelectorAll('.kid').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === sel)));
   const k = kids[sel];
   $('#now').innerHTML = `<span class="label" style="color:var(--on-dark-2);font-weight:500">Now showing · ${sel + 1} of ${kids.length}</span>`;
-  $('#transcript').innerHTML = `<p class="label" style="margin:0;color:var(--gold-dark)">Transcript</p>
-    <h2 class="h3" style="font-size:36px">${esc(k.name)}${k.relation ? ', ' + esc(k.relation.toLowerCase()) : ''}</h2>
-    <p style="margin:18px 0 0;font-family:var(--serif);font-size:21px;line-height:1.55;color:var(--text-2);white-space:pre-line">${k.transcript ? esc(k.transcript) : 'A written transcript of this video will appear here.'}</p>`;
 }
 
 if (kids.length) {

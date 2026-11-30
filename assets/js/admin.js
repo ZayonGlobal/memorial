@@ -582,7 +582,6 @@ async function viewChildren(c) {
     layout: (r) => `<div class="grid2">${fieldHtml({ key: 'name', label: 'Name' }, r.name)}${fieldHtml({ key: 'relation', label: 'Relationship', placeholder: 'Firstborn' }, r.relation)}${fieldHtml({ key: 'sort', label: 'Speaking order', type: 'number' }, r.sort)}</div>
       <div class="grid2">${fieldHtml({ key: 'video_url', label: 'Video link', type: 'url', placeholder: 'https://youtu.be/…' }, r.video_url)}${fieldHtml({ key: 'duration', label: 'Length', placeholder: '3:45', nullable: true }, r.duration)}</div>
       ${fieldHtml({ key: 'quote', label: 'A line from their video (optional, shown on the home page)', nullable: true }, r.quote)}
-      ${fieldHtml({ key: 'transcript', label: 'Transcript (optional)', type: 'textarea', rows: 5, nullable: true }, r.transcript)}
       ${fieldHtml({ key: 'photo_url', label: 'Their photo (optional)', type: 'image' }, r.photo_url)}`
   });
 }
