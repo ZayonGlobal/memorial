@@ -212,6 +212,42 @@ export function candleToast(count) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 5500);
 }
 
+// ---------- flying flames: little flames rise up the screen when a candle is lit ----------
+export function flyFlames(from) {
+  const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : from;
+  const x0 = r ? r.left + r.width / 2 : innerWidth / 2;
+  const y0 = r ? r.top + Math.min(r.height / 2, 40) : innerHeight * 0.7;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const box = document.createElement('div');
+  box.className = 'fly-flames'; box.setAttribute('aria-hidden', 'true');
+  document.body.append(box);
+  const n = calm ? 1 : 12;
+  let longest = 0;
+  for (let i = 0; i < n; i++) {
+    const f = document.createElement('span');
+    f.className = 'fly-flame';
+    const size = calm ? 32 : 20 + Math.random() * 24;
+    f.style.width = `${size}px`; f.style.height = `${size * 1.33}px`;
+    f.style.left = `${x0 - size / 2}px`; f.style.top = `${y0 - size * 0.66}px`;
+    f.innerHTML = '<svg viewBox="0 0 24 32" width="100%" height="100%"><path d="M12 1c3.4 4.4 7 7.8 7 12.8a7 7 0 0 1-14 0C5 8.8 8.6 5.4 12 1z" fill="#F39A2B"/><path d="M12 9c1.6 2 3.2 3.6 3.2 5.8a3.2 3.2 0 0 1-6.4 0c0-2.2 1.6-3.8 3.2-5.8z" fill="#FFE7A8"/></svg>';
+    box.append(f);
+    const rise = y0 + 80;                                   // past the top of the screen
+    const drift = calm ? 0 : (Math.random() - 0.5) * Math.min(innerWidth * 0.5, 360);
+    const sway = calm ? 0 : 14 + Math.random() * 22;
+    const dur = calm ? 1400 : 2200 + Math.random() * 1600;
+    const delay = calm ? 0 : i * 90 + Math.random() * 160;
+    longest = Math.max(longest, dur + delay);
+    f.animate([
+      { transform: 'translate(0,0) scale(.3)', opacity: 0 },
+      { transform: `translate(${drift * 0.15 + sway}px,${-rise * 0.12}px) scale(1)`, opacity: 1, offset: 0.12 },
+      { transform: `translate(${drift * 0.45 - sway}px,${-rise * 0.45}px) scale(.95)`, opacity: .95, offset: 0.45 },
+      { transform: `translate(${drift * 0.75 + sway}px,${-rise * 0.75}px) scale(.8)`, opacity: .7, offset: 0.75 },
+      { transform: `translate(${drift}px,${-rise}px) scale(.6)`, opacity: 0 },
+    ], { duration: dur, delay, easing: 'cubic-bezier(.33,.1,.4,1)', fill: 'both' });
+  }
+  setTimeout(() => box.remove(), longest + 200);
+}
+
 // ---------- images ----------
 // Every photo is resized and converted to WebP in the visitor's browser
 // before it is uploaded: smaller files, faster on mobile data, and the

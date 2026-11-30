@@ -945,3 +945,6 @@ img,video,iframe{max-width:100%}
 @keyframes ctoast-glow{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
 @media(max-width:760px){.ctoast{bottom:calc(76px + env(safe-area-inset-bottom));padding:12px 18px 12px 14px;gap:12px}.ctoast-text b{font-size:16.5px}.ctoast-text span{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.ctoast,.ctoast.show{transition:opacity .2s}.ctoast-flame,.ctoast.show .ctoast-flame,.ctoast-glow{animation:none}}
+/* flames that float up the screen when a candle is lit */
+.fly-flames{position:fixed;inset:0;z-index:320;pointer-events:none;overflow:hidden}
+.fly-flame{position:absolute;display:block;opacity:0;filter:drop-shadow(0 0 6px rgba(255,190,80,.75)) drop-shadow(0 0 14px rgba(243,154,43,.45));will-change:transform,opacity}
