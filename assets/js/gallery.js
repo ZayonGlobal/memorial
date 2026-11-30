@@ -8,7 +8,6 @@ const { data: seasonsData } = await sb.from('memorial_seasons').select('id,title
 const seasons = seasonsData || [];
 const seasonName = (id) => seasons.find((x) => x.id === id)?.title || '';
 const PAGE = 24;
-let filter = 'all';
 let page = 0;
 let items = [];
 
@@ -22,15 +21,20 @@ const ministry = ALBUMS.filter((a) => a.cat === 'ministry');
 const kicker = (a) => a.kicker || (a.cat === 'ministry' ? 'Mission outreach' : a.cat === 'family' ? 'Family' : 'Early life');
 const plural = (n) => `${n} photograph${n === 1 ? '' : 's'}`;
 
-function albumCard(a) {
+// tile sizes that fill every row: 4 across on computers, 2 across on phones
+function sizeClass(i, n) {
+  const r4 = n % 4, cls = [];
+  if (r4 === 1 && i === 0) cls.push('d-big');            // one 2x2 tile
+  if (r4 === 2 && i < 2) cls.push('d-wide');             // two double-width tiles
+  if (r4 === 3 && i === 0) cls.push('d-wide');           // one double-width tile
+  if (n % 2 === 1 && i === 0) cls.push('m-wide');        // phones: first tile full width
+  return cls.join(' ');
+}
+function albumCard(a, i, list) {
   const c = cover(a);
-  return `<a class="album-card reveal" href="#album-${esc(a.key)}" data-album="${esc(a.key)}" aria-label="Open the ${esc(a.title)} album, ${plural(a.photos.length)}">
-    <span class="album-cover"><img src="${esc(a.remote ? c.src : thumb(c))}" ${c.tw ? `width="${c.tw}" height="${c.th}"` : ''} alt="" loading="lazy" decoding="async"></span>
-    <span class="album-body">
-      <span class="album-kicker">${esc(kicker(a))}</span>
-      <span class="album-title">${esc(a.title)}</span>
-      <span class="album-meta"><span>${plural(a.photos.length)}</span><span class="album-open" aria-hidden="true">Open album →</span></span>
-    </span>
+  return `<a class="alb reveal ${sizeClass(i, list.length)}" href="#album-${esc(a.key)}" data-album="${esc(a.key)}" aria-label="Open the ${esc(a.title)} album, ${plural(a.photos.length)}">
+    <img src="${esc(a.remote ? c.src : thumb(c))}" ${c.tw ? `width="${c.tw}" height="${c.th}"` : ''} alt="" loading="lazy" decoding="async">
+    <span class="alb-cap"><span class="alb-title">${esc(a.title)}</span><span class="alb-n">${a.photos.length} ${a.photos.length === 1 ? 'photo' : 'photos'}</span></span>
   </a>`;
 }
 
@@ -39,69 +43,33 @@ main.innerHTML = `
   <div class="wrap">
     <p class="eyebrow rise">Photo gallery</p>
     <h1 class="h1 rise d1">His Life in Pictures</h1>
-    <p class="lead rise d2">Restored photographs from his early years and the rural mission fields he served, kept in albums by place, alongside the pictures family and friends have shared.</p>
-    <nav class="gallery-jump rise d3" aria-label="Gallery sections">
-      <a href="#early-life">Early Life &amp; Family</a><a href="#missions">Ministry &amp; Missions</a><a href="#shared">Shared Memories</a><a href="#upload">Share a Photo</a>
-    </nav>
+    <p class="lead rise d2">Restored photographs from his early years and the mission fields he served, with pictures family and friends have shared.</p>
+    <a class="btn btn-gold rise d3" href="#upload" id="heroShare" style="margin-top:26px">${icon.plus()}Share a Photo</a>
   </div>
 </section>
 
-<section class="gallery-cat on-light" id="early-life" aria-labelledby="early-h">
-  <span id="family-archive" class="anchor-alias"></span>
-  <div class="wrap">
-    <header class="cat-head">
-      <div><p class="eyebrow">Albums</p><h2 class="h2" id="early-h">Early Life &amp; Family</h2></div>
-      <p class="cat-note">The years before the mission field, and the family he built.</p>
-    </header>
-    <div class="album-grid" id="early-albums"></div>
-  </div>
-</section>
+<div class="on-light">
+  <div class="wrap gal">
+    <section class="gal-group" id="early-life" aria-labelledby="early-h">
+      <span id="family-archive" class="anchor-alias"></span>
+      <header class="gal-head"><h2 id="early-h">Early life &amp; family</h2><span class="gal-n" id="early-n"></span></header>
+      <div class="alb-grid" id="early-albums"></div>
+    </section>
 
-<section class="gallery-cat ministry on-light" id="missions" aria-labelledby="missions-h">
-  <div class="wrap">
-    <div class="ministry-intro">
-      <div>
-        <p class="eyebrow">Ministry &amp; missionary outreaches</p>
-        <h2 class="h2" id="missions-h">A Life Dedicated to the Gospel</h2>
-      </div>
-      <div class="ministry-copy">
-        <p>Pastor I. O. Odusina was a full-time rural evangelist, church planter, ordained pastor and Special Apostle in the Cherubim and Seraphim Movement Church.</p>
-        <p>As Chairman of the Church Planting and Mission Board he established churches and took the gospel to remote communities. He visited local churches to revive and strengthen them, supported rural congregations and delivered relief materials to mission outposts, in Wawa, Jika, Kainji, Shao Ile and many other communities.</p>
-        <p>These photographs record that commitment.</p>
-      </div>
-    </div>
-    <div class="album-grid" id="ministry-albums"></div>
-  </div>
-</section>
+    <section class="gal-group" id="missions" aria-labelledby="missions-h">
+      <header class="gal-head"><h2 id="missions-h">Ministry &amp; missions</h2><span class="gal-n" id="missions-n"></span></header>
+      <p class="gal-note">As a rural evangelist, church planter and Chairman of the Church Planting and Mission Board in the Cherubim and Seraphim Movement Church, he took the gospel to Wawa, Jika, Kainji, Shao Ile and many other communities.</p>
+      <div class="alb-grid" id="ministry-albums"></div>
+    </section>
 
-<section class="gallery-cat shared on-light" id="shared" aria-labelledby="shared-h">
-  <div class="wrap">
-    <header class="cat-head">
-      <div><p class="eyebrow">From family and friends</p><h2 class="h2" id="shared-h">Shared Memories</h2></div>
-      <a class="btn btn-gold" href="#upload">${icon.plus()}Share a Photo</a>
-    </header>
-    <p class="lead" style="margin:0 0 26px;max-width:620px">Pictures of him that friends and relatives have kept over the years. The family approves each one before it appears here.</p>
-    <div class="pills" role="group" aria-label="Filter shared photos by season" id="filters" style="padding-bottom:24px"></div>
-    <div class="masonry" id="grid" style="margin-top:8px"></div>
-    <div class="center" style="margin-top:28px"><button class="btn btn-ghost" type="button" id="more" hidden>Load more photos</button></div>
+    <section class="gal-group" id="shared" aria-labelledby="shared-h">
+      <header class="gal-head"><h2 id="shared-h">Shared by family &amp; friends</h2><span class="gal-n" id="shared-n"></span></header>
+      <div class="composer gal-share" id="upload"></div>
+      <div class="masonry" id="grid"></div>
+      <div class="center" style="margin-top:24px"><button class="btn btn-ghost" type="button" id="more" hidden>Load more photos</button></div>
+    </section>
   </div>
-</section>
-
-<section class="on-light" id="upload" style="scroll-margin-top:70px">
-  <div class="wrap section" style="display:flex;flex-wrap:wrap;gap:48px 72px">
-    <div style="flex:1 1 340px;min-width:0">
-      <p class="eyebrow">Do you have a picture of him?</p>
-      <h2 class="h2">Share a Photo</h2>
-      <p class="lead" style="margin-top:18px">Old or recent, formal or candid: every picture helps us see more of him. Tell us a little about it so the family can place it in the right season of his life.</p>
-      <ul style="margin:26px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;color:var(--text-2);font-size:15px">
-        <li>— Any phone photo: it is resized and compressed automatically</li>
-        <li>— You can add up to 10 photos at once</li>
-        <li>— The family reviews every photo before it is shown</li>
-      </ul>
-    </div>
-    <div class="form-card" style="flex:999 1 560px;min-width:0" id="formCard"></div>
-  </div>
-</section>
+</div>
 
 <div class="album-sheet" id="albumSheet" role="dialog" aria-modal="true" aria-labelledby="albumTitle" hidden>
   <div class="album-sheet-inner">
@@ -116,9 +84,12 @@ main.innerHTML = `
 
 // ---------- archive albums ----------
 const albumsByKey = Object.fromEntries(ALBUMS.map((a) => [a.key, a]));
+const groupCount = (list) => { const n = list.reduce((t, a) => t + a.photos.length, 0); return `${list.length} ${list.length === 1 ? 'album' : 'albums'} · ${n} photos`; };
 function renderAlbums() {
   $('#early-albums').innerHTML = early.map(albumCard).join('');
   $('#ministry-albums').innerHTML = ministry.map(albumCard).join('');
+  $('#early-n').textContent = groupCount(early);
+  $('#missions-n').textContent = groupCount(ministry);
 }
 renderAlbums();
 
@@ -200,15 +171,6 @@ window.addEventListener('popstate', () => {
   if (m && albumsByKey[m[1]]) openAlbum(m[1], false); else closeAlbum(true);
 });
 
-function renderFilters() {
-  const opts = [['all', 'All photos'], ...seasons.map((x) => [x.id, x.title])];
-  $('#filters').innerHTML = opts.map(([v, l]) => `<button type="button" class="pill" aria-pressed="${v === filter}" data-f="${esc(v)}">${esc(l)}</button>`).join('');
-}
-$('#filters').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-f]'); if (!b) return;
-  filter = b.dataset.f; renderFilters(); page = 0; items = []; $('#grid').innerHTML = ''; load();
-});
-
 function tile(p, i) {
   const meta = ['Shared by ' + p.uploader_name, seasonName(p.season_id), p.year_text].filter(Boolean).join(' · ');
   return `<button type="button" class="photo" data-i="${i}" aria-label="View photo shared by ${esc(p.uploader_name)}">
@@ -219,15 +181,14 @@ function tile(p, i) {
 async function load() {
   const grid = $('#grid');
   grid.classList.add('loading');
-  let q = sb.from('memorial_gallery').select('id,uploader_name,image_path,caption,year_text,people,season_id,created_at')
+  const { data, error, count } = await sb.from('memorial_gallery').select('id,uploader_name,image_path,caption,year_text,people,season_id,created_at', page === 0 ? { count: 'exact' } : undefined)
     .eq('status', 'approved').order('created_at', { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
-  if (filter !== 'all') q = q.eq('season_id', filter);
-  const { data, error } = await q;
+  if (page === 0 && typeof count === 'number') $('#shared-n').textContent = count ? `${count} ${count === 1 ? 'photo' : 'photos'}` : '';
   grid.classList.remove('loading');
   if (error) { console.error(error); grid.innerHTML = '<p class="empty">Photos could not be loaded. Please refresh the page.</p>'; return; }
   const start = items.length;
   items = items.concat(data);
-  if (!items.length) grid.innerHTML = `<p class="empty" style="column-span:all">${filter === 'all' ? 'No shared photos yet. Be the first to add one.' : 'No photos in this season yet. Be the first to share one.'}</p>`;
+  if (!items.length) grid.innerHTML = '<p class="empty" style="column-span:all">No shared photos yet. Be the first to add one.</p>';
   else grid.insertAdjacentHTML('beforeend', data.map((p, i) => tile(p, start + i)).join(''));
   $('#more').hidden = data.length < PAGE;
 }
@@ -242,8 +203,17 @@ $('#grid').addEventListener('click', (e) => {
 });
 
 // ---------- upload form ----------
+function renderPrompt() {
+  $('#upload').innerHTML = `<button type="button" class="composer-prompt" id="openShare" aria-expanded="false">
+    <span class="post-av" aria-hidden="true">${icon.upload(18)}</span><span>Have a photo of him? Share it with the family</span><span class="composer-go">Share</span></button>`;
+  $('#openShare').addEventListener('click', () => openShare());
+}
+function openShare() {
+  if (!$('#gform')) renderForm();
+  $('#upload').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function renderForm() {
-  $('#formCard').innerHTML = `
+  $('#upload').innerHTML = `<div class="form-card composer-card">
   <form class="form" id="gform" novalidate style="margin-top:0">
     <div class="hp" aria-hidden="true"><label for="g-web">Leave this empty</label><input id="g-web" tabindex="-1" autocomplete="off"></div>
     <label class="drop" for="g-file" id="gdrop">
@@ -264,7 +234,10 @@ function renderForm() {
     <div class="field"><label for="g-cap">The story behind it</label><textarea id="g-cap" rows="4" maxlength="2000" placeholder="Where was this taken? What was happening?"></textarea></div>
     <p class="err" id="gerr" role="alert" hidden></p>
     <button class="btn btn-dark" type="submit" id="gsubmit">Send to the Family</button>
-  </form>`;
+    <p class="note">Up to 10 photos at once. Any phone photo works; it is resized automatically. The family reviews each one before it appears.</p>
+    <button class="composer-cancel" type="button" id="gcancel">Cancel</button>
+  </form></div>`;
+  $('#gcancel').addEventListener('click', renderPrompt);
   let files = [];
   const showPrev = () => {
     $('#gprev').innerHTML = files.map((f, i) => `<figure><img src="${URL.createObjectURL(f)}" alt="Selected photo ${i + 1}"><button type="button" aria-label="Remove photo ${i + 1}" data-rm="${i}">×</button></figure>`).join('');
@@ -304,7 +277,7 @@ function renderForm() {
         if (error) throw error;
         sent++;
       }
-      $('#formCard').innerHTML = `<div class="thanks">${icon.flameSolid(40, 52)}<h3>Thank you for sharing</h3><p>${sent === 1 ? 'Your photo has' : `Your ${sent} photos have`} been sent to the family. ${sent === 1 ? 'It' : 'They'} will appear in the gallery once they have reviewed ${sent === 1 ? 'it' : 'them'}.</p><button class="btn btn-outline" type="button" id="again" style="margin-top:22px">Share another</button></div>`;
+      $('#upload').innerHTML = `<div class="form-card composer-card"><div class="thanks">${icon.flameSolid(40, 52)}<h3>Thank you for sharing</h3><p>${sent === 1 ? 'Your photo has' : `Your ${sent} photos have`} been sent to the family. ${sent === 1 ? 'It' : 'They'} will appear in the gallery once they have reviewed ${sent === 1 ? 'it' : 'them'}.</p><button class="btn btn-outline" type="button" id="again" style="margin-top:22px">Share another</button></div></div>`;
       $('#again').onclick = renderForm;
     } catch (ex) {
       console.error(ex);
@@ -315,8 +288,8 @@ function renderForm() {
   });
 }
 
-renderFilters();
-renderForm();
+$('#heroShare').addEventListener('click', (e) => { e.preventDefault(); openShare(); });
+if (location.hash === '#upload') renderForm(); else renderPrompt();
 await load();
 main.removeAttribute('aria-busy');
 reveal();
