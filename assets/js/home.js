@@ -28,7 +28,8 @@ const fullName = (s.name || '').trim();
 const nm = fullName.match(/^(.*\))\s+(.+)$/);
 const honorific = nm ? nm[1] : '';
 const personal = nm ? nm[2] : fullName;
-const dates = [s.birth_year, s.death_year].filter(Boolean).join(' — ');
+  const portrait = s.hero_portrait_url || s.portrait_url;
+  const dates = [s.birth_year, s.death_year].filter(Boolean).join(' — ');
 const serviceLinks = [['service_livestream_url', 'Watch the livestream'], ['service_programme_url', 'Order of service'], ['service_map_url', 'Map']]
   .filter(([k]) => safeUrl(s[k])).map(([k, l]) => `<a href="${esc(safeUrl(s[k]))}" target="_blank" rel="noopener">${l} →</a>`).join('');
 
@@ -48,7 +49,7 @@ main.innerHTML = `
       </div>
     </div>
     <figure class="mh-portrait rise d1">
-      <div class="mh-arch">${s.portrait_url ? `<img src="${esc(publicUrl(s.portrait_url))}" alt="Portrait of ${esc(fullName || 'him')}" fetchpriority="high" decoding="async">` : placeholder('His portrait')}</div>
+      <div class="mh-arch">${portrait ? `<img src="${esc(publicUrl(portrait))}" alt="Portrait of ${esc(fullName || 'him')}" fetchpriority="high" decoding="async">` : placeholder('His portrait')}</div>
       <span class="mh-garland" aria-hidden="true"></span>
     </figure>
   </div>

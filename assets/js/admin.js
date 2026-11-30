@@ -361,9 +361,8 @@ async function viewHome(c) {
       ${F({ key: 'name', label: 'His full name' })}
       <div class="grid2">${F({ key: 'birth_year', label: 'Year of birth' })}${F({ key: 'death_year', label: 'Year of passing' })}</div>
     </div></section>
-    <section class="box"><div class="box-head"><h2>Home slideshow</h2><p class="help">Slide 1 is his portrait. The next slides come from every season that has a "Slideshow headline" (under Seasons &amp; photos).</p></div><div class="box-body ed">
-      ${F({ key: 'portrait_url', label: 'Portrait (first slide, fills the screen)', type: 'image', help: 'A wide (landscape) photo works best on computers; the photo is cropped to fill the screen. Darker, warmly lit photos look best behind white text.' })}
-      <div class="grid2">${F({ key: 'hero_headline', label: 'First slide headline (large capitals)', placeholder: 'A Life Well Lived' })}${F({ key: 'hero_accent', label: 'Small orange word beside it', placeholder: 'Forever loved' })}${F({ key: 'slide_seconds', label: 'Seconds per slide', type: 'number', help: '3 to 15. Default 6.' })}</div>
+    <section class="box"><div class="box-head"><h2>Top of the home page</h2><p class="help">His portrait sits in an arch beside his name, with the flower garland at its foot.</p></div><div class="box-body ed">
+      ${F({ key: 'hero_portrait_url', label: 'Portrait in the arch', type: 'image', help: 'Use an upright (portrait) photo with him in the middle, head near the top. It is shown tall and narrow (4 by 5), so the sides of a wide photo are cut off.' })}
     </div></section>
     <section class="box"><div class="box-head"><h2>Welcome (under the slideshow)</h2></div><div class="box-body ed">
       <div class="grid2">${F({ key: 'tagline_before', label: 'Line, first part', placeholder: 'A life lived with' })}${F({ key: 'tagline_highlight', label: 'Line, highlighted part (orange, italic)', placeholder: 'faith, love & purpose' })}</div>
@@ -511,7 +510,6 @@ async function viewSeasons(c) {
     newItem: () => ({ numeral: '', title: 'New season', eyebrow: '', writeup: '', period: '' }),
     layout: (r) => `<div class="grid2">${fieldHtml({ key: 'title', label: 'Title' }, r.title)}${fieldHtml({ key: 'numeral', label: 'Chapter number', placeholder: 'IX' }, r.numeral)}${fieldHtml({ key: 'sort', label: 'Order', type: 'number' }, r.sort)}</div>
       <div class="grid2">${fieldHtml({ key: 'period', label: 'Years', placeholder: '1960s – 1970s' }, r.period)}${fieldHtml({ key: 'eyebrow', label: 'Short line under the title', placeholder: 'Where it all began' }, r.eyebrow)}</div>
-      ${fieldHtml({ key: 'hero_line', label: 'Slideshow headline on the home page (leave empty to leave this season out)', placeholder: 'The Boy from Ilorin', nullable: true, help: 'Keep it short: 2 to 5 words. It uses the cover photo below, or the first photo of this season.' }, r.hero_line)}
       ${fieldHtml({ key: 'writeup', label: 'Write-up (80–150 words)', type: 'textarea', rows: 5 }, r.writeup)}
       ${fieldHtml({ key: 'cover_url', label: 'Cover photo for the home page (optional — otherwise the first photo is used)', type: 'image' }, r.cover_url)}`,
     extra: (r, box) => seasonPhotos(r, box)
