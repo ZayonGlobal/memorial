@@ -971,11 +971,11 @@ img,video,iframe{max-width:100%}
 .post-who small{display:block;margin-top:2px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dark)}
 .post-head time{flex:none;font-size:13px;color:var(--muted-2)}
 .post-body{margin-top:16px}
-.post-body p{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:19px;line-height:1.75;color:var(--text);white-space:pre-line;overflow-wrap:anywhere}
-.post.pinned .post-body p{font-size:21px}
-.post-body.clamp{position:relative;max-height:calc(19px * 1.75 * 8);overflow:hidden}
+.post-body p{margin:0;font-family:var(--sans);font-size:17px;line-height:1.75;color:var(--text);white-space:pre-line;overflow-wrap:anywhere}
+.post.pinned .post-body p{font-size:18px}
+.post-body.clamp{position:relative;max-height:calc(17px * 1.75 * 8);overflow:hidden}
 .post-body.clamp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.5em;background:linear-gradient(rgba(253,251,246,0),var(--cream,#fdfbf6))}
-.post.pinned .post-body.clamp{max-height:calc(21px * 1.75 * 8)}
+.post.pinned .post-body.clamp{max-height:calc(18px * 1.75 * 8)}
 .post.pinned .post-body.clamp::after{background:linear-gradient(rgba(255,255,255,0),#fff)}
 .post-more{margin-top:10px;padding:6px 0;background:none;border:0;color:var(--gold-dark);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
 .post-photo{all:unset;display:block;width:fit-content;max-width:100%;margin-top:20px;cursor:zoom-in;border-radius:14px;overflow:hidden;background:#eef3ef}
@@ -992,9 +992,9 @@ img,video,iframe{max-width:100%}
   .post.pinned{padding:20px 18px 24px;margin-left:-4px;margin-right:-4px}
   .post-head{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start}.post-av{width:40px;height:40px;font-size:14px;grid-row:span 2}
   .post-head time{grid-column:2;font-size:12.5px}
-  .post-body p{font-size:17.5px;line-height:1.72}
-  .post.pinned .post-body p{font-size:19px}
-  .post-body.clamp{max-height:calc(17.5px * 1.72 * 9)}
-  .post.pinned .post-body.clamp{max-height:calc(19px * 1.72 * 9)}
+  .post-body p{font-size:16px;line-height:1.72}
+  .post.pinned .post-body p{font-size:16.5px}
+  .post-body.clamp{max-height:calc(16px * 1.72 * 9)}
+  .post.pinned .post-body.clamp{max-height:calc(16.5px * 1.72 * 9)}
   .composer-prompt{font-size:15px;padding:10px 10px 10px 12px;gap:10px}.composer-prompt .post-av{width:36px;height:36px}
 }
