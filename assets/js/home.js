@@ -77,9 +77,9 @@ ${s.show_service ? `<aside class="mh-notice" aria-label="${esc(s.service_title |
     </section>
   </div>
   <section class="wrap section" aria-labelledby="who">
-    <div class="split reveal">
+    <div class="split top reveal">
       <div><p class="eyebrow">The man we knew</p><h2 class="h2" id="who">Who He Was</h2></div>
-      <div><p class="lead ph-text" style="margin:0">${esc(s.about || '')}</p>${s.saying ? `<p style="margin:18px 0 0;font-family:var(--serif);font-style:italic;font-size:22px;color:var(--gold-light)">“${esc(s.saying)}”</p>` : ''}</div>
+      <div><p class="lead ph-text" style="margin:0">${esc(s.about || '')}</p>${s.saying ? `<p style="margin:18px 0 0;font-family:var(--serif);font-style:italic;font-size:22px;color:var(--gold-dark)">“${esc(s.saying)}”</p>` : ''}</div>
     </div>
     ${values.length ? `<div class="values">${values.map((v) => `
       <div class="value reveal"><span style="color:var(--gold)">${valueIcon(v.icon)}</span><h3>${esc(v.title)}</h3><p>${esc(v.text)}</p></div>`).join('')}</div>` : ''}

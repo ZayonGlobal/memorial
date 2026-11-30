@@ -1045,3 +1045,4 @@ img,video,iframe{max-width:100%}
   .kid .ph-k{flex-basis:48px;width:48px;height:60px;font-size:22px}
   .kid .nm{font-size:19px}
 }
+.split.top{align-items:flex-start}
