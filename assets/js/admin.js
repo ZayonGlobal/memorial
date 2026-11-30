@@ -378,11 +378,28 @@ async function viewHome(c) {
         ${fieldHtml({ key: 'title', label: 'Title' }, v.title)}</div>
         ${fieldHtml({ key: 'text', label: 'Short description', type: 'textarea', rows: 2 }, v.text)}</div>`).join('')}
     </div></section>
-    <section class="box"><div class="box-head"><h2>Funeral service details</h2></div><div class="box-body ed">
-      ${F({ key: 'show_service', label: 'Show the service details in the strip at the bottom of the slideshow', type: 'switch' })}
-      <div class="grid2">${F({ key: 'service_title', label: 'Title', placeholder: 'Funeral Service' })}${F({ key: 'service_date', label: 'Date', placeholder: 'Saturday, 12 December 2026' })}</div>
-      <div class="grid2">${F({ key: 'service_time', label: 'Time' })}${F({ key: 'service_venue', label: 'Venue, city' })}</div>
-      ${F({ key: 'service_map_url', label: 'Google Maps link', type: 'url', placeholder: 'https://maps.app.goo.gl/…' })}
+    <section class="box"><div class="box-head"><h2>Funeral arrangements</h2><p class="help">Shown on the home page, right under his portrait. Leave an event's name empty to hide it.</p></div><div class="box-body ed">
+      ${F({ key: 'show_service', label: 'Show the funeral arrangements on the home page', type: 'switch' })}
+      <div class="grid2">${F({ key: 'service_title', label: 'Heading', placeholder: 'Funeral Arrangements' })}${F({ key: 'service_eyebrow', label: 'Small line above the heading', placeholder: 'You are cordially invited' })}</div>
+      ${F({ key: 'service_invite', label: 'Invitation', type: 'textarea', rows: 2 })}
+      <fieldset class="ev-set"><legend>Event 1</legend>
+        <div class="grid2">${F({ key: 'event1_title', label: 'Event', placeholder: 'Wake-keep' })}${F({ key: 'event1_date', label: 'Date', placeholder: 'Thursday, 10 December 2026' })}</div>
+        <div class="grid2">${F({ key: 'event1_time', label: 'Time (optional)', placeholder: '4:00 PM' })}${F({ key: 'event1_place', label: 'Place', placeholder: 'At his residence' })}</div>
+        ${F({ key: 'event1_address', label: 'Full address', type: 'textarea', rows: 2 })}
+        ${F({ key: 'event1_map', label: 'Google Maps link (optional)', type: 'url', placeholder: 'https://maps.app.goo.gl/…', help: 'Leave empty and the Get directions link searches Google Maps for the place and address.' })}
+      </fieldset>
+      <fieldset class="ev-set"><legend>Event 2</legend>
+        <div class="grid2">${F({ key: 'event2_title', label: 'Event', placeholder: 'Burial service' })}${F({ key: 'event2_date', label: 'Date', placeholder: 'Thursday, 10 December 2026' })}</div>
+        <div class="grid2">${F({ key: 'event2_time', label: 'Time (optional)', placeholder: '4:00 PM' })}${F({ key: 'event2_place', label: 'Place', placeholder: 'At his residence' })}</div>
+        ${F({ key: 'event2_address', label: 'Full address', type: 'textarea', rows: 2 })}
+        ${F({ key: 'event2_map', label: 'Google Maps link (optional)', type: 'url', placeholder: 'https://maps.app.goo.gl/…', help: 'Leave empty and the Get directions link searches Google Maps for the place and address.' })}
+      </fieldset>
+      <fieldset class="ev-set"><legend>Event 3</legend>
+        <div class="grid2">${F({ key: 'event3_title', label: 'Event', placeholder: 'Thanksgiving service' })}${F({ key: 'event3_date', label: 'Date', placeholder: 'Thursday, 10 December 2026' })}</div>
+        <div class="grid2">${F({ key: 'event3_time', label: 'Time (optional)', placeholder: '4:00 PM' })}${F({ key: 'event3_place', label: 'Place', placeholder: 'At his residence' })}</div>
+        ${F({ key: 'event3_address', label: 'Full address', type: 'textarea', rows: 2 })}
+        ${F({ key: 'event3_map', label: 'Google Maps link (optional)', type: 'url', placeholder: 'https://maps.app.goo.gl/…', help: 'Leave empty and the Get directions link searches Google Maps for the place and address.' })}
+      </fieldset>
       ${F({ key: 'service_programme_url', label: 'Order of service link (e.g. a Google Drive PDF)', type: 'url' })}
       ${F({ key: 'service_livestream_url', label: 'Livestream link (YouTube / Facebook)', type: 'url' })}
     </div></section>

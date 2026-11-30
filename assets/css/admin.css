@@ -121,3 +121,5 @@ body.admin{background:#fcf8f3}
 .alerts-txt span{display:block;margin-top:3px;font-size:14px;line-height:1.55;color:#6a4a3e}
 .alerts-act{display:flex;flex-wrap:wrap;gap:8px}
 .alerts.on .alerts-ic{background:#6b2519;color:#fbf6f0}
+.ev-set{margin:6px 0 14px;padding:14px 16px 4px;border:1px solid #ecdfd2;border-radius:12px}
+.ev-set legend{padding:0 6px;font-size:13px;font-weight:600;letter-spacing:.06em;color:#6b2519}

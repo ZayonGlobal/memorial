@@ -29,7 +29,15 @@ const honorific = nm ? nm[1] : '';
 const personal = nm ? nm[2] : fullName;
 const portrait = s.hero_portrait_url || s.portrait_url;
 const dates = [s.birth_year, s.death_year].filter(Boolean).join(' — ');
-const serviceLinks = [['service_livestream_url', 'Watch the livestream'], ['service_programme_url', 'Order of service'], ['service_map_url', 'Map']]
+// funeral events (up to 3): event1_title, event1_date, event1_time, event1_place, event1_address, event1_map …
+const mapsLink = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+const funeralEvents = [1, 2, 3].map((n) => {
+  const e = { title: (s[`event${n}_title`] || '').trim(), date: (s[`event${n}_date`] || '').trim(), time: (s[`event${n}_time`] || '').trim(),
+    place: (s[`event${n}_place`] || '').trim(), address: (s[`event${n}_address`] || '').trim() };
+  e.map = safeUrl(s[`event${n}_map`]) || ((e.place || e.address) ? mapsLink([e.place, e.address].filter(Boolean).join(', ')) : '');
+  return e;
+}).filter((e) => e.title && (e.date || e.place || e.address));
+const serviceLinks = [['service_livestream_url', 'Watch the livestream'], ['service_programme_url', 'Order of service']]
   .filter(([k]) => safeUrl(s[k])).map(([k, l]) => `<a href="${esc(safeUrl(s[k]))}" target="_blank" rel="noopener">${l} →</a>`).join('');
 
 const values = Array.isArray(s.values) ? s.values : [];
@@ -53,16 +61,27 @@ main.innerHTML = `
     </figure>
   </div>
 </section>
-${s.show_service ? `<aside class="mh-notice" aria-label="${esc(s.service_title || 'Funeral arrangements')}">
+${s.show_service && funeralEvents.length ? `<section class="fun" id="funeral" aria-labelledby="fun-h">
   <div class="wrap">
-    <svg class="mh-notice-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-    <div class="mh-notice-text">
-      <b>${esc(s.service_title || 'Funeral Service')}</b>
-      <span>${esc([s.service_date, s.service_time, s.service_venue].filter(Boolean).join(' · '))}</span>
+    <div class="fun-head reveal">
+      <p class="eyebrow">${esc(s.service_eyebrow || 'You are cordially invited')}</p>
+      <h2 class="h2" id="fun-h">${esc(s.service_title || 'Funeral Arrangements')}</h2>
+      ${s.service_invite ? `<p class="fun-invite">${esc(s.service_invite)}</p>` : ''}
     </div>
-    ${serviceLinks ? `<div class="mh-notice-links">${serviceLinks}</div>` : ''}
+    <ol class="fun-list" style="--n:${funeralEvents.length}">
+      ${funeralEvents.map((e) => `<li class="fun-ev reveal">
+        <p class="fun-k">${esc(e.title)}</p>
+        <p class="fun-when">${e.date ? esc(e.date) : '<span class="fun-tba">Date to be announced</span>'}${e.time ? `<span class="fun-time">${esc(e.time)}</span>` : ''}</p>
+        <div class="fun-where">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          <address>${e.place ? `<b>${esc(e.place)}</b>` : ''}${e.address ? `<span>${esc(e.address)}</span>` : ''}</address>
+        </div>
+        ${e.map ? `<a class="fun-dir" href="${esc(e.map)}" target="_blank" rel="noopener">Get directions <span aria-hidden="true">→</span></a>` : ''}
+      </li>`).join('')}
+    </ol>
+    ${serviceLinks ? `<div class="fun-links">${serviceLinks}</div>` : ''}
   </div>
-</aside>` : ''}
+</section>` : ''}
 
 <div class="on-light home-flow">
   <section class="wrap home-sec" aria-labelledby="who">

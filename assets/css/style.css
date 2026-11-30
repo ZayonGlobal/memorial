@@ -1131,3 +1131,31 @@ a.composer-prompt{text-decoration:none;cursor:pointer}
 .mh-garland{filter:drop-shadow(0 6px 10px rgba(94,55,42,.25))}
 .mh-notice{background:var(--card-cream)}
 .home-tagline em,.hs-n{color:var(--card-maroon-mid)}
+/* ---------- funeral arrangements (home, under the portrait) ---------- */
+.fun{padding:clamp(48px,6vw,76px) 0 clamp(8px,2vw,16px);background:var(--card-cream)}
+.fun-head{max-width:720px;margin:0 auto;text-align:center}
+.fun-head .h2{margin-top:6px}
+.fun-invite{margin:14px auto 0;max-width:600px;font-size:16px;line-height:1.7;color:var(--text-2)}
+.fun-list{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:18px}
+.fun-ev{position:relative;display:flex;flex-direction:column;padding:26px 26px 24px;background:#fff;border:1px solid #ecdccb;border-top:3px solid var(--card-maroon);border-radius:18px;box-shadow:0 10px 30px rgba(94,55,42,.06)}
+.fun-k{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--card-taupe)}
+.fun-when{margin:10px 0 0;font-family:'Playfair Display',Georgia,serif;font-size:23px;line-height:1.3;color:var(--card-maroon-deep)}
+.fun-time{display:block;margin-top:4px;font-family:var(--sans);font-size:15px;font-weight:600;color:var(--card-brown)}
+.fun-tba{font-style:italic;font-size:19px;color:var(--card-taupe)}
+.fun-where{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding-top:16px;border-top:1px solid #f0e3d6;color:var(--card-brown);flex:1}
+.fun-where svg{flex:none;margin-top:2px}
+.fun-where address{font-style:normal;font-size:15px;line-height:1.6;color:var(--text-2)}
+.fun-where b{display:block;font-weight:600;color:var(--text)}
+.fun-dir{align-self:flex-start;margin-top:16px;font-size:14px;font-weight:600;color:var(--card-maroon-deep);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(99,30,21,.35)}
+.fun-dir:hover{text-decoration-color:currentColor}
+.fun-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;margin-top:22px}
+.fun-links a{font-size:14px;font-weight:600;color:var(--card-maroon-deep)}
+@media(max-width:900px){.fun-list{grid-template-columns:minmax(0,1fr);gap:14px;max-width:560px;margin-left:auto;margin-right:auto}}
+@media(max-width:640px){
+  .fun{padding-top:40px}
+  .fun-invite{font-size:15px}
+  .fun-list{margin-top:24px}
+  .fun-ev{padding:20px 20px 18px;border-radius:14px}
+  .fun-when{font-size:21px}
+}
+@media(min-width:901px){.fun-when{min-height:calc(23px * 1.3 + 4px + 15px * 1.45)}}
