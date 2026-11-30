@@ -194,6 +194,24 @@ export function toast(msg) {
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3500);
 }
 
+// ---------- candle toast: a small lit candle with a thank-you, shown after lighting ----------
+export function candleToast(count) {
+  let t = $('#candleToast');
+  if (!t) {
+    t = document.createElement('div'); t.id = 'candleToast'; t.className = 'ctoast';
+    t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+    t.addEventListener('click', () => t.classList.remove('show'));
+    document.body.append(t);
+  }
+  const others = typeof count === 'number' && count > 1
+    ? `You join ${(count - 1).toLocaleString()} ${count - 1 === 1 ? 'other' : 'others'} remembering him.`
+    : 'Thank you for remembering him.';
+  t.innerHTML = `<span class="ctoast-candle" aria-hidden="true"><span class="ctoast-glow"></span><span class="ctoast-flame"></span><span class="ctoast-wick"></span><span class="ctoast-body"></span></span>
+    <span class="ctoast-text"><b>Your candle is lit</b><span>${esc(others)}</span></span>`;
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 5500);
+}
+
 // ---------- images ----------
 // Every photo is resized and converted to WebP in the visitor's browser
 // before it is uploaded: smaller files, faster on mobile data, and the

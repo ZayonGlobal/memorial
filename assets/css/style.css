@@ -928,3 +928,20 @@ img,video,iframe{max-width:100%}
   .mh-lead{margin-top:10px;font-size:14.5px;line-height:1.5}
   .mh-cta{margin-top:14px}
 }
+/* ---------- candle toast ---------- */
+.ctoast{position:fixed;left:50%;bottom:24px;z-index:310;display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 32px);padding:14px 22px 14px 16px;border-radius:16px;background:#142c23;color:#fff;border:1px solid rgba(168,223,197,.35);box-shadow:0 18px 40px rgba(0,0,0,.28);cursor:pointer;opacity:0;visibility:hidden;transform:translate(-50%,16px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s linear .45s}
+.ctoast.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.ctoast-text{display:flex;flex-direction:column;gap:2px;line-height:1.35}
+.ctoast-text b{font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:18px;letter-spacing:.01em}
+.ctoast-text span{font-size:13.5px;color:#cfe6da}
+.ctoast-candle{position:relative;flex:none;width:30px;height:52px}
+.ctoast-body{position:absolute;left:7px;bottom:0;width:16px;height:30px;border-radius:3px 3px 2px 2px;background:linear-gradient(90deg,#efe6d2,#fffaf0 45%,#e4d8bd)}
+.ctoast-wick{position:absolute;left:14.5px;bottom:29px;width:1.5px;height:5px;background:#3b2a1d;border-radius:1px}
+.ctoast-flame{position:absolute;left:9.5px;bottom:32px;width:11px;height:18px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 72%,#fff7d6 0 22%,#ffd36b 45%,#f39a2b 75%,rgba(243,154,43,0) 100%);transform-origin:50% 90%;animation:ctoast-flicker 1.6s ease-in-out infinite}
+.ctoast-glow{position:absolute;left:-6px;bottom:22px;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,90,.45),rgba(255,200,90,0) 68%);animation:ctoast-glow 1.6s ease-in-out infinite}
+.ctoast.show .ctoast-flame{animation:ctoast-light .6s ease-out both,ctoast-flicker 1.6s ease-in-out .6s infinite}
+@keyframes ctoast-light{0%{transform:scale(.1);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes ctoast-flicker{0%,100%{transform:scale(1) rotate(-1.5deg)}25%{transform:scale(.95,1.05) rotate(1.5deg)}50%{transform:scale(1.04,.96) rotate(-.5deg)}75%{transform:scale(.97,1.03) rotate(1deg)}}
+@keyframes ctoast-glow{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+@media(max-width:760px){.ctoast{bottom:calc(76px + env(safe-area-inset-bottom));padding:12px 18px 12px 14px;gap:12px}.ctoast-text b{font-size:16.5px}.ctoast-text span{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.ctoast,.ctoast.show{transition:opacity .2s}.ctoast-flame,.ctoast.show .ctoast-flame,.ctoast-glow{animation:none}}

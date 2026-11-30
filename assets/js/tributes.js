@@ -1,4 +1,4 @@
-import { sb, layout, esc, icon, bokeh, publicUrl, reveal, fmtDate, candleCount, lightCandle, hasLitCandle, uploadImage, lightbox, toast, $ } from './lib.js';
+import { sb, layout, esc, icon, bokeh, publicUrl, reveal, fmtDate, candleCount, lightCandle, hasLitCandle, candleToast, uploadImage, lightbox, toast, $ } from './lib.js';
 
 const main = document.getElementById('main');
 await layout('tributes');
@@ -53,9 +53,10 @@ async function renderCandle() {
     : `<button class="btn btn-gold" type="button" id="lightBtn" style="margin-top:20px;width:100%">Light a Candle</button>`;
   $('#lightBtn')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
-    try { await lightCandle(); await renderCandle(); }
+    try { await lightCandle(); const n = await renderCandle(); candleToast(n); }
     catch (err) { console.error(err); toast('Sorry, the candle could not be lit. Please try again.'); e.currentTarget.disabled = false; }
   });
+  return n;
 }
 renderCandle();
 
