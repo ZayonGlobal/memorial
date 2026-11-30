@@ -91,6 +91,13 @@ export function getSettings() {
 // Old "Seasons of His Life" chapter (by sort) -> the His Story section (by sort) that now holds its photos
 export const SEASON_TO_SECTION = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 4, 6: 5, 7: 7, 8: 7 };
 
+// ---------- installable app ----------
+export function registerSW() {
+  if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+  return navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((e) => { console.warn('Service worker not registered', e); return null; });
+}
+registerSW();
+
 // ---------- layout ----------
 const NAV = [
   ['index.html', 'Home', 'home'],

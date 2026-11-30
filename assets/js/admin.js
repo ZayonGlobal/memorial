@@ -1,6 +1,6 @@
 // Family admin panel: sign in, moderate submissions, edit all site content.
-import { sb, esc, icon, publicUrl, uploadImage, lightbox, toast, fmtDate, candleCount, SEASON_TO_SECTION, $, $$ } from './lib.js';
-import { BUCKET } from './config.js';
+import { sb, esc, icon, publicUrl, uploadImage, lightbox, toast, fmtDate, candleCount, SEASON_TO_SECTION, registerSW, $, $$ } from './lib.js';
+import { BUCKET, SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const app = $('#app');
 let me = null;
@@ -232,7 +232,7 @@ async function removeFile(path) {
 // =====================================================================
 //  MODERATION
 // =====================================================================
-let modStatus = 'pending', modType = 'tributes';
+let modStatus = 'pending', modType = new URLSearchParams(location.search).get('t') === 'photos' ? 'photos' : 'tributes';
 async function viewModeration(c) {
   const [{ t, p }, approvedT, candles] = await Promise.all([
     pendingCount(),
@@ -248,6 +248,7 @@ async function viewModeration(c) {
       <div class="stat"><p class="k">Published tributes</p><p class="v">${approvedT.count ?? 0}</p></div>
       <div class="stat dk"><p class="k">Candles lit</p><p class="v">${candles ?? '—'}</p></div>
     </div>
+    <section class="alerts" id="alerts" aria-live="polite"></section>
     <section class="box">
       <div class="box-head">
         <div class="seg" role="group" aria-label="Type">${[['tributes', `Tributes`], ['photos', 'Photos']].map(([k, l]) => `<button type="button" data-type="${k}" aria-pressed="${k === modType}">${l}</button>`).join('')}</div>
@@ -255,6 +256,7 @@ async function viewModeration(c) {
       </div>
       <div id="qlist"><p class="muted" style="padding:20px">Loading…</p></div>
     </section>`;
+  renderAlerts();
   c.querySelector('.box-head').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.type) modType = b.dataset.type;
@@ -676,3 +678,78 @@ async function viewAccount(c) {
     toast('Password changed');
   });
 }
+
+
+// =====================================================================
+//  PHONE ALERTS: a notification on this phone when someone sends a
+//  tribute or a photo (web push; candles never notify)
+// =====================================================================
+const PUSH_FN = `${SUPABASE_URL}/functions/v1/memorial-push`;
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if ($('#alerts')) renderAlerts(); });
+const b64urlToBytes = (b) => { const s = atob((b + '='.repeat((4 - (b.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (ch) => ch.charCodeAt(0)); };
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+async function currentSub() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  const reg = await registerSW(); if (!reg) return null;
+  return reg.pushManager.getSubscription();
+}
+async function renderAlerts() {
+  const box = $('#alerts'); if (!box) return;
+  const bell = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+  const install = installEvt ? '<button type="button" class="b" data-al="install">Install the app</button>' : '';
+  const set = (on, title, text, actions) => { box.classList.toggle('on', on); box.innerHTML = `<span class="alerts-ic">${bell}</span><div class="alerts-txt"><b>${title}</b><span>${text}</span></div><div class="alerts-act">${actions}${install}</div>`; };
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return set(false, 'Phone alerts', isIOS() && !standalone()
+      ? 'On iPhone, first add this site to your Home Screen (Share, then Add to Home Screen), open it from there, and come back to this page.'
+      : 'This browser cannot show alerts. On Android, open this page in Chrome.', '');
+  }
+  if (Notification.permission === 'denied') {
+    return set(false, 'Alerts are blocked on this phone', 'Allow notifications for this site in your browser settings, then reload this page.', '');
+  }
+  let sub = null;
+  try { sub = await currentSub(); } catch (e) { console.warn(e); }
+  let saved = false;
+  if (sub) { const { data } = await sb.from('memorial_push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle(); saved = !!data; }
+  if (sub && saved) {
+    return set(true, 'Alerts are on for this phone', 'You will get a notification when someone sends a tribute or a photo. Candles never send alerts.',
+      '<button type="button" class="b" data-al="test">Send a test</button><button type="button" class="b" data-al="off">Turn off</button>');
+  }
+  set(false, 'Get an alert when something new arrives', 'Turn on alerts and this phone will notify you the moment someone sends a tribute or a photo, so you can approve it straight away.',
+    '<button type="button" class="b gold" data-al="on">Turn on alerts</button>');
+}
+async function alertsOn() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast('Alerts were not allowed on this phone.'); return; }
+  const reg = await registerSW(); if (!reg) throw new Error('The app could not start on this phone.');
+  await navigator.serviceWorker.ready;
+  const r = await fetch(`${PUSH_FN}?publicKey=1`, { headers: { apikey: SUPABASE_KEY } });
+  const { publicKey } = await r.json();
+  if (!publicKey) throw new Error('Alerts are not set up on the server yet.');
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) { const cur = sub.options?.applicationServerKey; if (cur && btoa(String.fromCharCode(...new Uint8Array(cur))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') !== publicKey) { await sub.unsubscribe(); sub = null; } }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(publicKey) });
+  const j = sub.toJSON();
+  const { error } = await sb.from('memorial_push_subscriptions').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 200) }, { onConflict: 'endpoint' });
+  if (error) throw error;
+  toast('Alerts are on for this phone');
+}
+async function alertsOff() {
+  const sub = await currentSub();
+  if (sub) { await sb.from('memorial_push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); }
+  toast('Alerts are off for this phone');
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-al]'); if (!b) return;
+  b.disabled = true;
+  try {
+    if (b.dataset.al === 'on') await alertsOn();
+    if (b.dataset.al === 'off') await alertsOff();
+    if (b.dataset.al === 'test') { const { error } = await sb.functions.invoke('memorial-push', { body: { type: 'test' } }); if (error) throw error; toast('Test sent. It should arrive in a few seconds.'); }
+    if (b.dataset.al === 'install' && installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; }
+  } catch (err) { console.error(err); toast(err?.message || 'Something went wrong. Please try again.'); }
+  b.disabled = false;
+  renderAlerts();
+});
