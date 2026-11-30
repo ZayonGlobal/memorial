@@ -1,14 +1,37 @@
-import { sb, layout, esc, ornament, bokeh, publicUrl, reveal, lightbox } from './lib.js';
+import { sb, layout, esc, ornament, bokeh, publicUrl, reveal, lightbox, SEASON_TO_SECTION } from './lib.js';
 
 const main = document.getElementById('main');
 const s = await layout('story');
 
-const [secR, tlR] = await Promise.all([
+const [secR, tlR, seR, phR, shR] = await Promise.all([
   sb.from('memorial_story_sections').select('*').order('sort'),
-  sb.from('memorial_timeline').select('*').order('sort')
+  sb.from('memorial_timeline').select('*').order('sort'),
+  sb.from('memorial_seasons').select('id,sort,title').order('sort'),
+  sb.from('memorial_season_photos').select('season_id,image_url,caption,sort').order('sort'),
+  sb.from('memorial_gallery').select('uploader_name,image_path,caption,year_text,season_id,created_at')
+    .eq('status', 'approved').not('season_id', 'is', null).order('created_at', { ascending: false })
 ]);
 const sections = secR.data || [];
 const timeline = tlR.data || [];
+
+// The old "Seasons of His Life" chapters now live inside his story: each chapter's photos
+// (family photos and approved shared photos) appear under the matching story section.
+const photosBySection = {};
+for (const se of seR.data || []) {
+  const target = SEASON_TO_SECTION[se.sort] ?? sections[sections.length - 1]?.sort;
+  const fam = (phR.data || []).filter((p) => p.season_id === se.id).map((p) => ({ src: publicUrl(p.image_url), caption: p.caption || '', meta: se.title }));
+  const sh = (shR.data || []).filter((p) => p.season_id === se.id).map((p) => ({ src: publicUrl(p.image_path), caption: p.caption || '', meta: `Shared by ${p.uploader_name}${p.year_text ? ' · ' + p.year_text : ''}` }));
+  (photosBySection[target] ||= []).push(...fam, ...sh);
+}
+const strip = (x) => {
+  const ps = photosBySection[x.sort] || [];
+  if (!ps.length) return '';
+  const shown = ps.slice(0, 4);
+  return `<div class="sec-photos" data-sec="${x.sort}">${shown.map((p, i) => `<button type="button" class="sec-photo" data-i="${i}" aria-label="View photo${p.caption ? ': ' + esc(p.caption) : ''}">
+      <img src="${esc(p.src)}" alt="${esc(p.caption || x.title)}" loading="lazy" decoding="async">
+      ${i === shown.length - 1 && ps.length > shown.length ? `<span class="sec-more">+${ps.length - shown.length}</span>` : ''}
+    </button>`).join('')}</div>`;
+};
 const quoteAfter = Math.min(3, sections.length);
 
 const glance = [
@@ -21,6 +44,7 @@ const secHtml = (x) => `
     ${x.eyebrow ? `<p class="k">${esc(x.eyebrow)}</p>` : ''}
     <h2 class="h3" style="font-size:42px">${esc(x.title)}</h2>
     <p class="body">${esc(x.body)}</p>
+    ${strip(x)}
     ${x.image_url ? `<figure><button type="button" class="tile" style="width:100%;display:block" data-lb="${esc(publicUrl(x.image_url))}" data-cap="${esc(x.caption || '')}"><img src="${esc(publicUrl(x.image_url))}" alt="${esc(x.caption || x.title)}" loading="lazy"></button>${x.caption ? `<figcaption>${esc(x.caption)}</figcaption>` : ''}</figure>` : ''}
   </article>`;
 
@@ -76,8 +100,8 @@ main.innerHTML = `
 
 <section class="next-band">
   <div class="wrap">
-    <div><p class="eyebrow gd" style="font-size:20px">Continue</p><p class="big">See him in every season of his life</p></div>
-    <div class="archive-story-actions"><a class="btn btn-dark" href="seasons.html">Seasons of His Life →</a><a class="btn btn-outline" href="gallery.html">Photo Gallery →</a></div>
+    <div><p class="eyebrow gd" style="font-size:20px">Continue</p><p class="big">See more of him, and share what he meant to you</p></div>
+    <div class="archive-story-actions"><a class="btn btn-dark" href="gallery.html">Photo Gallery →</a><a class="btn btn-outline" href="tributes.html">Tributes →</a></div>
   </div>
 </section>`;
 
@@ -90,6 +114,8 @@ main.addEventListener('click', (e) => {
     more.textContent = open ? 'Show fewer dates' : `Show all ${timeline.length} dates`;
     return;
   }
+  const sp = e.target.closest('.sec-photo');
+  if (sp) { const sec = sp.closest('[data-sec]').dataset.sec; lightbox(photosBySection[sec], Number(sp.dataset.i)); return; }
   const b = e.target.closest('[data-lb]');
   if (b) lightbox([{ src: b.dataset.lb, caption: b.dataset.cap }]);
 });

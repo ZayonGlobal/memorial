@@ -1046,3 +1046,65 @@ img,video,iframe{max-width:100%}
   .kid .nm{font-size:19px}
 }
 .split.top{align-items:flex-start}
+/* his story: photos from that part of his life, under each section */
+.sec-photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:22px}
+.sec-photo{all:unset;position:relative;display:block;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#e3ece6;cursor:zoom-in}
+.sec-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.sec-photo:hover img{transform:scale(1.05)}
+.sec-photo:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sec-more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(12,30,23,.55);color:#fff;font-size:20px;font-weight:600}
+@media(max-width:640px){.sec-photos{gap:6px;margin-top:18px}.sec-photo{border-radius:9px}.sec-more{font-size:17px}}
+/* ---------- home: fewer, calmer sections ---------- */
+.home-flow{padding-bottom:40px}
+.home-sec{padding-top:clamp(64px,8vw,104px)}
+.home-tagline{margin:0 auto clamp(48px,6vw,72px);max-width:760px;text-align:center;font-family:'Playfair Display',Georgia,serif;font-size:clamp(28px,3.2vw,42px);line-height:1.25;color:var(--text)}
+.home-tagline em{color:var(--gold)}
+/* his story, chapter by chapter */
+.hs{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,88px);align-items:start}
+.hs-intro .lead{margin-top:14px}
+.hs-pics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:26px 0 24px}
+.hs-pics img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 28%;border-radius:14px;display:block}
+.hs-pics img:nth-child(2){margin-top:28px}
+.hs-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--hairline)}
+.hs-list li{border-bottom:1px solid var(--hairline)}
+.hs-list a{display:flex;align-items:center;gap:18px;padding:18px 4px;color:inherit;text-decoration:none}
+.hs-n{flex:none;width:34px;font-family:'Playfair Display',Georgia,serif;font-size:20px;color:var(--gold)}
+.hs-t{flex:1;min-width:0}
+.hs-t b{display:block;font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:21px;line-height:1.3;color:var(--text)}
+.hs-t small{display:block;margin-top:4px;font-size:14px;line-height:1.55;color:var(--muted-2)}
+.hs-go{flex:none;color:var(--gold-dark);font-size:18px;transition:transform .3s}
+.hs-list a:hover .hs-go,.hs-list a:focus-visible .hs-go{transform:translateX(4px)}
+.hs-list a:hover b{color:var(--gold-dark)}
+/* children: one quiet line until the videos are ready */
+.kids-soon{display:flex;align-items:center;gap:20px;padding:24px 28px;background:#fff;border:1px solid var(--hairline);border-radius:18px}
+.kids-soon-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#e3f1ea;color:#285a45}
+.kids-soon h2{margin:0;font-family:'Playfair Display',Georgia,serif;font-weight:500;font-size:24px}
+.kids-soon p{margin:4px 0 0;color:var(--text-2);font-size:15.5px;line-height:1.6}
+/* remember him */
+.rem{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(24px,4vw,48px);align-items:start;margin-top:40px}
+.rem-candle{position:sticky;top:96px;width:auto;max-width:none}
+.rem-thanks{margin:18px 0 0;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:19px;color:var(--gold-dark)}
+.rem-words .thread{margin-top:6px}
+.post-body.clamp-6{position:relative;max-height:calc(17px * 1.75 * 6);overflow:hidden}
+.post-body.clamp-6::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3em;background:linear-gradient(rgba(253,251,246,0),var(--cream,#fdfbf6))}
+.post.pinned .post-body.clamp-6::after{background:linear-gradient(rgba(255,255,255,0),#fff)}
+.rem-links{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:22px}
+a.composer-prompt{text-decoration:none;cursor:pointer}
+@media(max-width:900px){
+  .hs,.rem{grid-template-columns:minmax(0,1fr)}
+  .rem-candle{position:static}
+}
+@media(max-width:640px){
+  .home-sec{padding-top:56px}
+  .hs-pics{display:none}
+  .hs-list a{gap:12px;padding:15px 2px}
+  .hs-n{width:26px;font-size:17px}
+  .hs-t b{font-size:18px}
+  .hs-t small{font-size:13px}
+  .kids-soon{padding:18px;gap:14px;align-items:flex-start}
+  .kids-soon-ic{width:42px;height:42px}
+  .kids-soon h2{font-size:20px}
+  .kids-soon p{font-size:14.5px}
+  .rem{margin-top:28px}
+  .post-body.clamp-6{max-height:calc(16px * 1.72 * 7)}
+}

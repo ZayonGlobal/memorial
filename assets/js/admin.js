@@ -1,5 +1,5 @@
 // Family admin panel: sign in, moderate submissions, edit all site content.
-import { sb, esc, icon, publicUrl, uploadImage, lightbox, toast, fmtDate, candleCount, $, $$ } from './lib.js';
+import { sb, esc, icon, publicUrl, uploadImage, lightbox, toast, fmtDate, candleCount, SEASON_TO_SECTION, $, $$ } from './lib.js';
 import { BUCKET } from './config.js';
 
 const app = $('#app');
@@ -101,7 +101,7 @@ const VIEWS = [
   ['moderation', 'Moderation'],
   ['home', 'Home & settings'],
   ['story', 'Life story & timeline'],
-  ['seasons', 'Seasons & photos'],
+  ['seasons', 'Chapter photos'],
   ['children', "Children's videos"],
   ['admins', 'Family admins'],
   ['export', 'Export & tribute book'],
@@ -502,22 +502,22 @@ async function viewStory(c) {
 //  SEASONS
 // =====================================================================
 async function viewSeasons(c) {
-  c.innerHTML = `<h1>Seasons &amp; photos</h1><p class="intro">Each season of his life with its write-up and the family's photos. Photos shared by visitors are approved under Moderation and appear in their season automatically.</p>
+  const { data: storySecs } = await sb.from('memorial_story_sections').select('sort,title').order('sort');
+  const shownUnder = (r) => { const t = (storySecs || []).find((x) => x.sort === SEASON_TO_SECTION[r.sort]); return t ? `Shown on His Story under “${t.title}”.` : 'Shown at the end of His Story.'; };
+  c.innerHTML = `<h1>Chapter photos</h1><p class="intro">Photos for each part of his life. They appear on the His Story page, under the matching section. Photos shared by visitors (approved under Moderation) appear there too.</p>
     <section class="box"><div class="box-body" id="seas"></div></section>`;
   listEditor($('#seas'), {
-    table: 'memorial_seasons', noun: 'season',
-    itemTitle: (r) => `${r.numeral ? r.numeral + '. ' : ''}${r.title || 'New season'}`,
-    newItem: () => ({ numeral: '', title: 'New season', eyebrow: '', writeup: '', period: '' }),
-    layout: (r) => `<div class="grid2">${fieldHtml({ key: 'title', label: 'Title' }, r.title)}${fieldHtml({ key: 'numeral', label: 'Chapter number', placeholder: 'IX' }, r.numeral)}${fieldHtml({ key: 'sort', label: 'Order', type: 'number' }, r.sort)}</div>
-      <div class="grid2">${fieldHtml({ key: 'period', label: 'Years', placeholder: '1960s – 1970s' }, r.period)}${fieldHtml({ key: 'eyebrow', label: 'Short line under the title', placeholder: 'Where it all began' }, r.eyebrow)}</div>
-      ${fieldHtml({ key: 'writeup', label: 'Write-up (80–150 words)', type: 'textarea', rows: 5 }, r.writeup)}
-      ${fieldHtml({ key: 'cover_url', label: 'Cover photo for the home page (optional — otherwise the first photo is used)', type: 'image' }, r.cover_url)}`,
+    table: 'memorial_seasons', noun: 'chapter',
+    itemTitle: (r) => r.title || 'New chapter',
+    newItem: () => ({ numeral: '', title: 'New chapter', eyebrow: '', writeup: '', period: '' }),
+    layout: (r) => `<div class="grid2">${fieldHtml({ key: 'title', label: 'Part of his life' }, r.title)}${fieldHtml({ key: 'sort', label: 'Order', type: 'number' }, r.sort)}</div>
+      <p class="help" style="margin:-4px 0 8px">${esc(shownUnder(r))}</p>`,
     extra: (r, box) => seasonPhotos(r, box)
   });
 }
 async function seasonPhotos(season, box) {
   const fid = uid();
-  box.innerHTML = `<div class="field"><span class="lbl">Family photos in this season</span>
+  box.innerHTML = `<div class="field"><span class="lbl">Family photos for this part of his life</span>
     <div class="photos-admin" data-ph></div>
     <div class="actions" style="margin-top:10px"><input type="file" accept="image/*" multiple id="${fid}" class="sr-only" data-multi><label class="b gold" for="${fid}">${icon.upload(16)} Add photos</label><span class="help" data-st></span></div></div>`;
   const grid = $('[data-ph]', box);

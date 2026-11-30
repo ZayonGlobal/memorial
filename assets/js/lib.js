@@ -88,11 +88,13 @@ export function getSettings() {
   return settingsPromise;
 }
 
+// Old "Seasons of His Life" chapter (by sort) -> the His Story section (by sort) that now holds its photos
+export const SEASON_TO_SECTION = { 1: 1, 2: 2, 3: 3, 4: 4, 5: 4, 6: 5, 7: 7, 8: 7 };
+
 // ---------- layout ----------
 const NAV = [
   ['index.html', 'Home', 'home'],
   ['story.html', 'His Story', 'story'],
-  ['seasons.html', 'Seasons', 'seasons'],
   ['children.html', 'The Children Speak', 'children'],
   ['tributes.html', 'Tributes', 'tributes'],
   ['gallery.html', 'Gallery', 'gallery']
@@ -151,7 +153,7 @@ export async function layout(active) {
       gallery: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
       tributes: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'
     };
-    const tabs = [['index.html', 'Home', 'home'], ['story.html', 'Story', 'story'], ['seasons.html', 'Seasons', 'seasons'],
+    const tabs = [['index.html', 'Home', 'home'], ['story.html', 'Story', 'story'],
       ['children.html', 'Children', 'children'], ['gallery.html', 'Gallery', 'gallery'], ['tributes.html', 'Tributes', 'tributes']];
     document.body.insertAdjacentHTML('beforeend', `<nav class="m-tabbar" aria-label="Pages">${tabs.map(([h, l, k]) =>
       `<a href="${h}" ${k === active ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg><span>${l}</span></a>`).join('')}</nav>`);
