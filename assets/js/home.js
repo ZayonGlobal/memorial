@@ -22,56 +22,47 @@ if (needCover.length) {
   (data || []).forEach((p) => { const se = allSeasons.find((x) => x.id === p.season_id); if (se && !se.cover_url) se.cover_url = p.image_url; });
 }
 
-// ---------- slideshow slides: his portrait first, then every season that has a headline ----------
-const slides = [{
-  img: s.portrait_url, alt: `Portrait of ${s.name || 'him'}`,
-  title: s.hero_headline || 'A Life Well Lived', word: s.hero_accent || 'Forever loved',
-  k: [s.birth_year, s.death_year].filter(Boolean).join(' — ')
-}].concat(allSeasons.filter((x) => (x.hero_line || '').trim()).map((x) => ({
-  img: x.cover_url, alt: x.title, title: x.hero_line, word: x.title,
-  k: `Chapter ${x.numeral || ''}${x.period ? ' · ' + x.period : ''}`
-})));
-const hold = Math.min(15, Math.max(3, Number(s.slide_seconds) || 6));
+// ---------- hero: one still portrait, his name and dates; calm on purpose ----------
+// "Special Apostle (Pastor) Israel Oludare Odusina" -> honorific line + name
+const fullName = (s.name || '').trim();
+const nm = fullName.match(/^(.*\))\s+(.+)$/);
+const honorific = nm ? nm[1] : '';
+const personal = nm ? nm[2] : fullName;
+const dates = [s.birth_year, s.death_year].filter(Boolean).join(' — ');
+const serviceLinks = [['service_livestream_url', 'Watch the livestream'], ['service_programme_url', 'Order of service'], ['service_map_url', 'Map']]
+  .filter(([k]) => safeUrl(s[k])).map(([k, l]) => `<a href="${esc(safeUrl(s[k]))}" target="_blank" rel="noopener">${l} →</a>`).join('');
 
 const values = Array.isArray(s.values) ? s.values : [];
 main.innerHTML = `
-<section class="hx" id="hx" aria-roledescription="carousel" aria-label="Moments from his life" style="--hold:${hold}s">
-  <div class="wrap hx-grid">
-    <div class="hx-copy">
-      <p class="hx-eyebrow">In loving memory of <b>${esc(s.name || '')}</b></p>
-      <div class="hx-stack">
-        ${slides.map((sl, i) => `
-        <div class="hx-line" data-line="${i}" aria-hidden="${i ? 'true' : 'false'}">
-          ${i === 0 ? '<h1 class="hx-title">' : '<p class="hx-title" role="heading" aria-level="2">'}${esc(sl.title)}${i === 0 ? '</h1>' : '</p>'}
-          <span class="hx-side"><span class="w">${esc(sl.word)}</span>${sl.k ? `<span class="k">${esc(sl.k)}</span>` : ''}</span>
-        </div>`).join('')}
-      </div>
-      ${s.welcome ? `<p class="hx-lead">${esc(s.welcome)}</p>` : ''}
-      <div class="hx-cta">
+<section class="mh" aria-labelledby="mh-name">
+  <div class="wrap mh-grid">
+    <div class="mh-copy">
+      <p class="mh-eyebrow rise">In loving memory of</p>
+      ${honorific ? `<p class="mh-honorific rise d1">${esc(honorific)}</p>` : ''}
+      <h1 class="mh-name rise d1" id="mh-name">${esc(personal)}</h1>
+      ${dates ? `<p class="mh-dates rise d2">${esc(dates)}</p>` : ''}
+      ${s.welcome ? `<p class="mh-lead rise d2">${esc(s.welcome)}</p>` : ''}
+      <div class="mh-cta rise d3">
         <a class="btn btn-dark" href="story.html">Read His Story ${icon.arrowUpRight()}</a>
-        <a class="btn btn-ghost" href="children.html">Watch His Children ${icon.right(16)}</a>
+        <a class="mh-link" href="children.html">Watch his children speak ${icon.right(16)}</a>
       </div>
     </div>
-    <div class="hx-frame">
-      ${slides.map((sl, i) => `
-      <div class="hx-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" aria-hidden="${i ? 'true' : 'false'}">
-        <div class="hx-bg">${sl.img ? `<img src="${esc(publicUrl(sl.img))}" alt="${esc(sl.alt)}" ${i ? 'fetchpriority="low"' : 'fetchpriority="high"'} decoding="async">` : placeholder(i ? 'Season photo' : 'His portrait')}</div>
-      </div>`).join('')}
-    </div>
-  </div>
-  <div class="hx-band">
-    <div class="wrap">
-      ${s.show_service ? `<div class="hx-who"><b>${esc(s.service_title || 'Funeral Service')}</b><span>${esc([s.service_date, s.service_time, s.service_venue].filter(Boolean).join(' · '))}${[['service_livestream_url', 'Livestream'], ['service_programme_url', 'Order of service'], ['service_map_url', 'Map']].filter(([k]) => safeUrl(s[k])).map(([k, l]) => ` · <a href="${esc(safeUrl(s[k]))}" target="_blank" rel="noopener" style="color:var(--gold)">${l} →</a>`).join('')}</span></div>`
-        : `<div class="hx-who"><b>${esc(s.name || '')}</b><span>${esc([s.birth_year, s.death_year].filter(Boolean).join(' — '))}</span></div>`}
-      ${slides.length > 1 ? `<div class="hx-ctrl">
-        <span class="num" aria-hidden="true">01</span><span class="of" aria-hidden="true">/ ${String(slides.length).padStart(2, '0')}</span>
-        <div class="hx-bars" role="group" aria-label="Choose a slide">${slides.map((sl, i) => `<button type="button" aria-label="Show slide ${i + 1}: ${esc(sl.title)}"></button>`).join('')}</div>
-        <button type="button" class="hx-pp" aria-label="Pause slideshow">${icon.pause()}</button>
-      </div>` : ''}
-      <a class="hx-down" href="#explore" aria-label="Scroll down">${icon.down()}</a>
-    </div>
+    <figure class="mh-portrait rise d1">
+      <div class="mh-arch">${s.portrait_url ? `<img src="${esc(publicUrl(s.portrait_url))}" alt="Portrait of ${esc(fullName || 'him')}" fetchpriority="high" decoding="async">` : placeholder('His portrait')}</div>
+      <span class="mh-garland" aria-hidden="true"></span>
+    </figure>
   </div>
 </section>
+${s.show_service ? `<aside class="mh-notice" aria-label="${esc(s.service_title || 'Funeral arrangements')}">
+  <div class="wrap">
+    <svg class="mh-notice-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+    <div class="mh-notice-text">
+      <b>${esc(s.service_title || 'Funeral Service')}</b>
+      <span>${esc([s.service_date, s.service_time, s.service_venue].filter(Boolean).join(' · '))}</span>
+    </div>
+    ${serviceLinks ? `<div class="mh-notice-links">${serviceLinks}</div>` : ''}
+  </div>
+</aside>` : ''}
 
 <div class="dark-2 flow-root" id="explore">
   <div class="wrap">
@@ -184,57 +175,3 @@ main.innerHTML = `
 
 main.removeAttribute('aria-busy');
 reveal();
-slideshow(document.getElementById('hx'), slides.length, hold);
-
-// ---------- slideshow controller ----------
-function slideshow(root, n, holdSec) {
-  const bgs = [...root.querySelectorAll('.hx-slide')];
-  const lines = [...root.querySelectorAll('.hx-line')];
-  const bars = [...root.querySelectorAll('.hx-bars button')];
-  const pp = root.querySelector('.hx-pp');
-  const num = root.querySelector('.hx-ctrl .num');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let i = 0, timer = null, paused = reduce, visible = true;
-  const layer = (k) => [bgs[k], lines[k]];
-
-  function enter(k) {
-    layer(k).forEach((el) => { el.classList.remove('off'); void el.offsetWidth; el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); });
-  }
-  function leave(k) {
-    layer(k).forEach((el) => {
-      el.classList.remove('on'); el.classList.add('off'); el.setAttribute('aria-hidden', 'true');
-      clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('off'), 1100);
-    });
-  }
-  function ui() {
-    if (num) num.textContent = String(i + 1).padStart(2, '0');
-    bars.forEach((b, j) => {
-      b.classList.remove('run', 'done'); void b.offsetWidth;
-      if (j < i) b.classList.add('done');
-      if (j === i) { b.setAttribute('aria-current', 'true'); if (!paused) b.classList.add('run'); else b.classList.add('done'); }
-      else b.removeAttribute('aria-current');
-    });
-    if (pp) {
-      pp.innerHTML = paused ? icon.playSmall() : icon.pause();
-      pp.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
-    }
-    root.classList.toggle('paused', paused);
-  }
-  function schedule() {
-    clearTimeout(timer);
-    if (!paused && visible && n > 1) timer = setTimeout(() => go(i + 1), holdSec * 1000);
-  }
-  function go(k) {
-    k = (k + n) % n;
-    if (k === i) return;
-    leave(i); i = k; enter(i); ui(); schedule();
-  }
-  requestAnimationFrame(() => requestAnimationFrame(() => { enter(0); ui(); schedule(); }));
-  if (n < 2) return;
-  bars.forEach((b, j) => b.addEventListener('click', () => go(j)));
-  pp?.addEventListener('click', () => { paused = !paused; ui(); schedule(); });
-  document.addEventListener('visibilitychange', () => { visible = !document.hidden; schedule(); });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting && !document.hidden; schedule(); }, { threshold: 0.2 }).observe(root);
-  }
-}
