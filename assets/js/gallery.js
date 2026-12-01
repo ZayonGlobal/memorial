@@ -7,6 +7,8 @@ await layout('gallery');
 const { data: seasonsData } = await sb.from('memorial_seasons').select('id,title,sort').order('sort');
 const seasons = seasonsData || [];
 const seasonName = (id) => seasons.find((x) => x.id === id)?.title || '';
+// the "Education" chapter has its own gallery section (and is a choice in the upload form)
+const eduSeason = seasons.find((x) => /^education\b|school/i.test(x.title));
 const PAGE = 24;
 let page = 0;
 let items = [];
@@ -56,6 +58,12 @@ main.innerHTML = `
       <div class="alb-grid" id="early-albums"></div>
     </section>
 
+    <section class="gal-group" id="education" aria-labelledby="edu-h">
+      <header class="gal-head"><h2 id="edu-h">Education</h2><span class="gal-n" id="edu-n"></span></header>
+      <p class="gal-note">From primary school in Imodi to his theology degrees at UMCA Theological Seminary and his teaching at the Orimolade Theological Institute.</p>
+      <div class="masonry" id="eduGrid"></div>
+    </section>
+
     <section class="gal-group" id="missions" aria-labelledby="missions-h">
       <header class="gal-head"><h2 id="missions-h">Ministry &amp; missions</h2><span class="gal-n" id="missions-n"></span></header>
       <p class="gal-note">As a rural evangelist, church planter and Chairman of the Church Planting and Mission Board in the Cherubim and Seraphim Movement Church, he took the gospel to Wawa, Jika, Kainji, Shao Ile and many other communities.</p>
@@ -98,6 +106,7 @@ renderAlbums();
 const { data: seasonPhotos } = await sb.from('memorial_season_photos').select('season_id,image_url,caption,sort').order('sort');
 if (seasonPhotos?.length) {
   for (const se of seasons) {
+    if (se.id === eduSeason?.id) continue; // shown in its own Education section
     // archive photos linked into a season already have their own album here, so leave them out
     const ps = seasonPhotos.filter((p) => p.season_id === se.id && !p.image_url.startsWith('assets/'));
     if (!ps.length) continue;
@@ -182,7 +191,8 @@ async function load() {
   const grid = $('#grid');
   grid.classList.add('loading');
   const { data, error, count } = await sb.from('memorial_gallery').select('id,uploader_name,image_path,caption,year_text,people,season_id,created_at', page === 0 ? { count: 'exact' } : undefined)
-    .eq('status', 'approved').order('created_at', { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
+    .eq('status', 'approved').or(eduSeason ? `season_id.is.null,season_id.neq.${eduSeason.id}` : 'id.not.is.null')
+    .order('created_at', { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
   if (page === 0 && typeof count === 'number') $('#shared-n').textContent = count ? `${count} ${count === 1 ? 'photo' : 'photos'}` : '';
   grid.classList.remove('loading');
   if (error) { console.error(error); grid.innerHTML = '<p class="empty">Photos could not be loaded. Please refresh the page.</p>'; return; }
@@ -202,14 +212,38 @@ $('#grid').addEventListener('click', (e) => {
   })), Number(b.dataset.i));
 });
 
+// ---------- Education section: family photos for that chapter + approved shared photos tagged Education ----------
+async function renderEducation() {
+  const grid = $('#eduGrid');
+  if (!eduSeason) { $('#education').hidden = true; return; }
+  const [fam, shared] = await Promise.all([
+    sb.from('memorial_season_photos').select('image_url,caption,sort').eq('season_id', eduSeason.id).order('sort'),
+    sb.from('memorial_gallery').select('uploader_name,image_path,caption,year_text,people').eq('status', 'approved').eq('season_id', eduSeason.id).order('created_at', { ascending: false })
+  ]);
+  const photos = [
+    ...(fam.data || []).map((p) => ({ src: publicUrl(p.image_url), caption: p.caption || '', meta: 'Family archive' })),
+    ...(shared.data || []).map((p) => ({ src: publicUrl(p.image_path), caption: p.caption || '', meta: ['Shared by ' + p.uploader_name, p.people, p.year_text].filter(Boolean).join(' · ') }))
+  ];
+  $('#edu-n').textContent = photos.length ? `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}` : '';
+  grid.innerHTML = photos.length
+    ? photos.map((p, i) => `<button type="button" class="photo" data-edu="${i}" aria-label="View photo${p.caption ? ': ' + esc(p.caption) : ''}">
+        <img src="${esc(p.src)}" alt="${esc(p.caption || 'Photo from his education')}" loading="lazy">
+        <span class="pcap">${p.caption ? `<span class="c">${esc(p.caption)}</span>` : ''}<span class="s">${esc(p.meta)}</span></span></button>`).join('')
+    : '<p class="empty" style="column-span:all">No photos from his school days or theology studies yet.</p>';
+  grid.insertAdjacentHTML('beforeend', `<div class="edu-share" style="column-span:all"><button type="button" class="btn btn-outline" id="eduShare">${icon.plus()}Share a photo from his education</button></div>`);
+  grid.onclick = (e) => { const b = e.target.closest('[data-edu]'); if (b) lightbox(photos, Number(b.dataset.edu)); };
+  $('#eduShare').onclick = () => openShare(eduSeason.id);
+}
+
 // ---------- upload form ----------
 function renderPrompt() {
   $('#upload').innerHTML = `<button type="button" class="composer-prompt" id="openShare" aria-expanded="false">
     <span class="post-av" aria-hidden="true">${icon.upload(18)}</span><span>Have a photo of him? Share it with the family</span><span class="composer-go">Share</span></button>`;
   $('#openShare').addEventListener('click', () => openShare());
 }
-function openShare() {
+function openShare(seasonId) {
   if (!$('#gform')) renderForm();
+  if (seasonId && $('#g-season')) $('#g-season').value = seasonId;
   $('#upload').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function renderForm() {
@@ -225,7 +259,7 @@ function renderForm() {
     <div class="previews" id="gprev"></div>
     <div class="field-row">
       <div class="field"><label for="g-name">Your name *</label><input id="g-name" required maxlength="120" autocomplete="name" placeholder="Your name"></div>
-      <div class="field"><label for="g-season">Season of his life</label><select id="g-season"><option value="">Not sure</option>${seasons.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select></div>
+      <div class="field"><label for="g-season">Part of his life</label><select id="g-season"><option value="">Not sure</option>${seasons.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select></div>
     </div>
     <div class="field-row">
       <div class="field"><label for="g-year">Approximate year</label><input id="g-year" maxlength="60" placeholder="e.g. early 1990s"></div>
@@ -290,6 +324,7 @@ function renderForm() {
 
 $('#heroShare').addEventListener('click', (e) => { e.preventDefault(); openShare(); });
 if (location.hash === '#upload') renderForm(); else renderPrompt();
+renderEducation();
 await load();
 main.removeAttribute('aria-busy');
 reveal();
