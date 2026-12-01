@@ -79,6 +79,7 @@ const player = $('#player');
 let current = null; // {type, obj}
 
 function destroy() {
+  clearInterval(ytTimer); clearTimeout(ytUiTimer); clearTimeout(ytSoundCheck);
   try { if (current?.type === 'yt') current.obj.destroy(); if (current?.type === 'vimeo') current.obj.destroy(); } catch { /* ignore */ }
   current = null;
   player.innerHTML = '';
@@ -106,13 +107,7 @@ async function play(autoplay) {
   if (!v) return idle();
   destroy();
   if (v.kind === 'youtube') {
-    player.innerHTML = '<div class="yt" id="yt"></div>';
-    const YT = await loadYT();
-    current = { type: 'yt', obj: new YT.Player('yt', {
-      videoId: v.id, width: '100%', height: '100%',
-      playerVars: { autoplay: autoplay ? 1 : 0, rel: 0, modestbranding: 1, playsinline: 1, cc_load_policy: 1 },
-      events: { onStateChange: (e) => { if (e.data === YT.PlayerState.ENDED) onEnded(); } }
-    }) };
+    await playYouTube(v.id, k, autoplay);
   } else if (v.kind === 'vimeo') {
     player.innerHTML = `<iframe src="https://player.vimeo.com/video/${v.id}?${v.hash ? 'h=' + v.hash + '&' : ''}autoplay=${autoplay ? 1 : 0}&title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Video of ${esc(k.name)}"></iframe>`;
     try { const Vimeo = await loadVimeo(); const p = new Vimeo.Player($('iframe', player)); p.on('ended', onEnded); current = { type: 'vimeo', obj: p }; } catch { /* plays without auto-advance */ }
@@ -125,6 +120,102 @@ async function play(autoplay) {
     current = { type: 'iframe' };
   }
 }
+// ---------- clean YouTube player ----------
+// YouTube's own controls, title bar, logo and "More videos" are hidden: the video sits in a frame
+// slightly taller than the box so YouTube's top bar falls outside it, clicks go to our own layer,
+// and our cover hides YouTube's pause and end screens.
+let ytTimer = 0, ytUiTimer = 0, ytSoundCheck = 0;
+const fmt = (t) => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const svg = (d, w = 22) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="currentColor" aria-hidden="true">${d}</svg>`;
+const I = {
+  play: svg('<path d="M8 5.5v13l10.5-6.5z"/>'),
+  pause: svg('<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>'),
+  vol: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  mute: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  fs: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>')
+};
+async function playYouTube(id, k, autoplay) {
+  const canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  player.innerHTML = `<div class="ytw paused" id="ytw">
+    <div class="yt-crop"><div id="yt"></div></div>
+    <button type="button" class="yt-hit" id="ytHit" aria-label="Play or pause"></button>
+    <div class="yt-cover" id="ytCover"><button type="button" class="play-ring" id="ytPlay" aria-label="Play video of ${esc(k.name)}" style="width:96px;height:96px">${icon.play(32)}</button><p class="yt-cover-t" id="ytCoverT">${esc(k.name)}</p></div>
+    <button type="button" class="yt-unmute" id="ytUnmute" hidden>${I.vol}<span>Tap for sound</span></button>
+    <div class="yt-ui" id="ytUi">
+      <button type="button" class="yt-b" id="ytPP" aria-label="Play">${I.play}</button>
+      <span class="yt-time" id="ytT">0:00</span>
+      <input type="range" class="yt-seek" id="ytSeek" min="0" max="1000" value="0" step="1" aria-label="Position in the video">
+      <span class="yt-time" id="ytD">0:00</span>
+      <button type="button" class="yt-b" id="ytMute" aria-label="Mute">${I.vol}</button>
+      ${canFs ? `<button type="button" class="yt-b" id="ytFs" aria-label="Full screen">${I.fs}</button>` : ''}
+    </div>
+  </div>`;
+  const w = $('#ytw');
+  const YT = await loadYT();
+  let p, ended = false, seeking = false;
+  const showUi = () => { w.classList.add('ui-on'); clearTimeout(ytUiTimer); ytUiTimer = setTimeout(() => w.classList.remove('ui-on'), 2600); };
+  const setPlaying = (on) => {
+    w.classList.toggle('paused', !on);
+    $('#ytPP').innerHTML = on ? I.pause : I.play; $('#ytPP').setAttribute('aria-label', on ? 'Pause' : 'Play');
+  };
+  const setMuted = (m) => { $('#ytMute').innerHTML = m ? I.mute : I.vol; $('#ytMute').setAttribute('aria-label', m ? 'Turn sound on' : 'Mute'); };
+  const toggle = () => {
+    if (!p?.getPlayerState) return;
+    const st = p.getPlayerState();
+    if (st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING) p.pauseVideo();
+    else { if (ended) { p.seekTo(0, true); ended = false; } p.playVideo(); }
+  };
+  p = new YT.Player('yt', {
+    videoId: id, width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: autoplay ? 1 : 0, controls: 0, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0, playsinline: 1, modestbranding: 1, origin: location.origin },
+    events: {
+      onReady: () => {
+        $('#ytD').textContent = fmt(p.getDuration());
+        if (autoplay) {
+          p.playVideo();
+          // some phones block sound until tapped: start muted instead and offer "Tap for sound"
+          ytSoundCheck = setTimeout(() => {
+            const st = p.getPlayerState?.();
+            if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) { p.mute(); p.playVideo(); setMuted(true); $('#ytUnmute').hidden = false; }
+          }, 1600);
+        }
+        clearInterval(ytTimer);
+        ytTimer = setInterval(() => {
+          if (!p?.getCurrentTime || seeking) return;
+          const d = p.getDuration() || 0, t = p.getCurrentTime() || 0;
+          $('#ytT').textContent = fmt(t); $('#ytD').textContent = fmt(d);
+          $('#ytSeek').value = d ? Math.round((t / d) * 1000) : 0;
+          $('#ytSeek').style.setProperty('--pct', `${d ? (t / d) * 100 : 0}%`);
+        }, 250);
+      },
+      onStateChange: (e) => {
+        if (e.data === YT.PlayerState.PLAYING) { ended = false; setPlaying(true); showUi(); $('#ytCoverT').textContent = k.name; }
+        else if (e.data === YT.PlayerState.PAUSED) { setPlaying(false); $('#ytCoverT').textContent = k.name; }
+        else if (e.data === YT.PlayerState.ENDED) {
+          ended = true; setPlaying(false);
+          if (playAll && sel < kids.length - 1) onEnded();
+          else { w.classList.add('ended'); $('#ytCoverT').textContent = 'Watch again'; }
+        }
+      }
+    }
+  });
+  current = { type: 'yt', obj: p };
+  $('#ytHit').onclick = () => { toggle(); showUi(); };
+  $('#ytPlay').onclick = () => { w.classList.remove('ended'); toggle(); };
+  $('#ytPP').onclick = () => { toggle(); showUi(); };
+  $('#ytMute').onclick = () => { if (p.isMuted()) { p.unMute(); p.setVolume(100); setMuted(false); $('#ytUnmute').hidden = true; } else { p.mute(); setMuted(true); } showUi(); };
+  $('#ytUnmute').onclick = () => { p.unMute(); p.setVolume(100); setMuted(false); $('#ytUnmute').hidden = true; };
+  const seek = $('#ytSeek');
+  seek.addEventListener('input', () => { seeking = true; const d = p.getDuration() || 0; $('#ytT').textContent = fmt((seek.value / 1000) * d); seek.style.setProperty('--pct', `${seek.value / 10}%`); showUi(); });
+  seek.addEventListener('change', () => { const d = p.getDuration() || 0; p.seekTo((seek.value / 1000) * d, true); seeking = false; });
+  $('#ytFs')?.addEventListener('click', () => {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (w.requestFullscreen || w.webkitRequestFullscreen).call(w);
+  });
+  w.addEventListener('pointermove', showUi);
+}
+
 function select(i) {
   sel = (i + kids.length) % kids.length;
   document.querySelectorAll('.kid').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === sel)));
@@ -133,6 +224,7 @@ function select(i) {
 }
 
 if (kids.length) {
+  if (kids.some((k) => parseVideo(k.video_url)?.kind === 'youtube')) loadYT();
   select(sel); idle();
   $('#playlist').addEventListener('click', (e) => { const b = e.target.closest('.kid'); if (!b) return; select(Number(b.dataset.i)); play(true); $('#player').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   $('#prev').onclick = () => { select(sel - 1); play(true); };

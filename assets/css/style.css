@@ -1159,3 +1159,33 @@ a.composer-prompt{text-decoration:none;cursor:pointer}
   .fun-when{font-size:21px}
 }
 @media(min-width:901px){.fun-when{min-height:calc(23px * 1.3 + 4px + 15px * 1.45)}}
+/* ---------- clean YouTube player (no YouTube title, logo, share or suggestions) ---------- */
+.ytw{position:absolute;inset:0;background:#000;overflow:hidden;color:#fff;-webkit-user-select:none;user-select:none}
+.ytw .yt-crop{position:absolute;left:0;right:0;top:-72px;bottom:-72px;pointer-events:none}
+.ytw .yt-crop iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytw .yt-hit{position:absolute;inset:0;z-index:2;background:transparent;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ytw .yt-cover{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(20,8,6,.72);pointer-events:none}
+.ytw .yt-cover>*{pointer-events:auto}
+.ytw.paused .yt-cover{display:flex}
+.ytw.ended .yt-cover{background:#140806}
+.ytw .yt-cover .play-ring{border:1px solid #efd9c2;background:rgba(127,66,53,.35);color:#fff}
+.yt-cover-t{margin:0;font-family:'Playfair Display',Georgia,serif;font-size:clamp(22px,3vw,34px);color:#fff}
+.ytw .yt-ui{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;gap:10px;padding:26px 14px 12px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.65));opacity:0;transition:opacity .3s}
+.ytw.ui-on .yt-ui,.ytw.paused .yt-ui,.ytw:focus-within .yt-ui{opacity:1}
+.yt-b{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer}
+.yt-b:hover,.yt-b:focus-visible{background:rgba(255,255,255,.14)}
+.yt-time{flex:none;font-size:13px;font-variant-numeric:tabular-nums;color:#f5e7da;min-width:36px;text-align:center}
+.yt-seek{flex:1;min-width:60px;height:24px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;--pct:0%}
+.yt-seek::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#efd9c2 var(--pct),rgba(255,255,255,.3) var(--pct))}
+.yt-seek::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#efd9c2 var(--pct),rgba(255,255,255,.3) var(--pct))}
+.yt-seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:#fff;border:0}
+.yt-seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}
+.ytw .yt-unmute{position:absolute;left:14px;top:14px;z-index:5;display:flex;align-items:center;gap:8px;padding:9px 14px;border:0;border-radius:999px;background:rgba(251,246,240,.95);color:#4a1810;font:inherit;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.ytw:fullscreen{background:#000}
+.ytw:fullscreen .yt-crop{top:-72px;bottom:-72px}
+@media(max-width:640px){
+  .ytw .yt-ui{gap:4px;padding:20px 6px 6px}
+  .yt-b{width:36px;height:36px}
+  .yt-time{font-size:12px;min-width:30px}
+  .ytw .yt-cover .play-ring{width:76px!important;height:76px!important}
+}
