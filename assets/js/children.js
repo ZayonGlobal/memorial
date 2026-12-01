@@ -7,7 +7,6 @@ const kids = data || [];
 
 let sel = Math.max(0, Math.min(kids.length - 1, (Number(new URLSearchParams(location.search).get('child')) || 1) - 1));
 let playAll = true;
-let ytApi; // promise
 let vimeoApi;
 
 function parseVideo(url) {
@@ -25,20 +24,6 @@ function parseVideo(url) {
 }
 function loadScript(src) {
   return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
-}
-// YouTube's player script. If it doesn't arrive (slow or dropped connection) we give up after 8s,
-// fall back to YouTube's standard player, and try the script again on the next play.
-function loadYT() {
-  if (window.YT?.Player) return Promise.resolve(window.YT);
-  if (!ytApi) {
-    ytApi = new Promise((res, rej) => {
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => { prev?.(); res(window.YT); };
-      const t = setTimeout(() => rej(new Error('YouTube player script timed out')), 8000);
-      loadScript('https://www.youtube.com/iframe_api').catch((e) => { clearTimeout(t); rej(e); });
-    }).catch((e) => { ytApi = null; throw e; });
-  }
-  return ytApi;
 }
 function loadVimeo() {
   if (!vimeoApi) vimeoApi = loadScript('https://player.vimeo.com/api/player.js').then(() => window.Vimeo);
@@ -141,6 +126,60 @@ const I = {
   mute: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
   fs: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>')
 };
+// Talks to the embedded YouTube frame with the same messages YouTube's own player script uses,
+// so the clean player works even when www.youtube.com/iframe_api can't be reached.
+const YTS = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
+class YTLite {
+  constructor(el, { videoId, playerVars = {}, events = {} }) {
+    this.ev = events; this.st = { playerState: YTS.UNSTARTED, currentTime: 0, duration: 0, muted: !!playerVars.mute }; this.at = performance.now();
+    this.last = null; this.ready = false;
+    const q = new URLSearchParams({ ...Object.fromEntries(Object.entries(playerVars).map(([a, b]) => [a, String(b)])), enablejsapi: '1', origin: location.origin, widget_referrer: location.href });
+    this.f = document.createElement('iframe');
+    this.f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${q}`;
+    this.f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    this.f.title = 'Video';
+    this.f.setAttribute('frameborder', '0');
+    const host = typeof el === 'string' ? document.getElementById(el) : el;
+    host.replaceWith(this.f);
+    this.onMsg = (e) => {
+      if (e.source !== this.f.contentWindow) return;
+      let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+      if (!d || !d.event) return;
+      clearInterval(this.hs);
+      if (d.event === 'onReady' && !this.ready) { this.ready = true; this.ev.onReady?.(); }
+      if ((d.event === 'infoDelivery' || d.event === 'initialDelivery') && d.info) {
+        if (typeof d.info.currentTime === 'number') { this.st.currentTime = d.info.currentTime; this.at = performance.now(); }
+        if (typeof d.info.duration === 'number' && d.info.duration > 0) this.st.duration = d.info.duration;
+        if (typeof d.info.muted === 'boolean') this.st.muted = d.info.muted;
+        if (typeof d.info.playerState === 'number') this.emit(d.info.playerState);
+        if (!this.ready && d.event === 'initialDelivery') { this.ready = true; this.ev.onReady?.(); }
+      }
+      if (d.event === 'onStateChange') this.emit(typeof d.info === 'number' ? d.info : d.info?.playerState);
+      if (d.event === 'onError') this.ev.onError?.({ data: d.info });
+    };
+    addEventListener('message', this.onMsg);
+    const hello = () => { try { this.f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch { /* frame not ready */ } };
+    this.f.addEventListener('load', () => { hello(); let n = 0; clearInterval(this.hs); this.hs = setInterval(() => { if (++n > 40) clearInterval(this.hs); hello(); }, 250); });
+  }
+  emit(state) {
+    if (typeof state !== 'number' || state === this.last) return;
+    this.last = state; this.st.playerState = state; this.at = performance.now();
+    this.ev.onStateChange?.({ data: state });
+  }
+  cmd(func, args = []) { try { this.f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), '*'); } catch { /* ignore */ } }
+  playVideo() { this.cmd('playVideo'); }
+  pauseVideo() { this.cmd('pauseVideo'); }
+  mute() { this.st.muted = true; this.cmd('mute'); }
+  unMute() { this.st.muted = false; this.cmd('unMute'); }
+  setVolume(v) { this.cmd('setVolume', [v]); }
+  seekTo(t, ahead) { this.st.currentTime = t; this.at = performance.now(); this.cmd('seekTo', [t, ahead]); }
+  isMuted() { return this.st.muted; }
+  getPlayerState() { return this.st.playerState; }
+  getDuration() { return this.st.duration; }
+  getCurrentTime() { const p = this.st.playerState === YTS.PLAYING ? (performance.now() - this.at) / 1000 : 0; return Math.min(this.st.duration || Infinity, this.st.currentTime + p); }
+  destroy() { clearInterval(this.hs); removeEventListener('message', this.onMsg); this.f.remove(); }
+}
+
 async function playYouTube(id, k, autoplay, gesture = true) {
   const canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   player.innerHTML = `<div class="ytw paused" id="ytw">
@@ -158,16 +197,7 @@ async function playYouTube(id, k, autoplay, gesture = true) {
     </div>
   </div>`;
   const w = $('#ytw');
-  let YT;
-  try { YT = await loadYT(); } catch (err) {
-    console.warn(err);
-    if (!document.body.contains(w)) return; // another video was chosen meanwhile
-    // standard YouTube player (its own controls) so the video still plays
-    player.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${autoplay ? 1 : 0}&mute=${autoplay && !gesture ? 1 : 0}&playsinline=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="Video of ${esc(k.name)}"></iframe>`;
-    current = { type: 'iframe' };
-    return;
-  }
-  if (!document.body.contains(w)) return;
+  const YT = { PlayerState: YTS };
   let p, ended = false, seeking = false;
   const showUi = () => { w.classList.add('ui-on'); clearTimeout(ytUiTimer); ytUiTimer = setTimeout(() => w.classList.remove('ui-on'), 2600); };
   const setPlaying = (on) => {
@@ -181,8 +211,8 @@ async function playYouTube(id, k, autoplay, gesture = true) {
     if (st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING) p.pauseVideo();
     else { if (ended) { p.seekTo(0, true); ended = false; } p.playVideo(); }
   };
-  p = new YT.Player('yt', {
-    videoId: id, width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
+  p = new YTLite('yt', {
+    videoId: id,
     playerVars: { autoplay: autoplay ? 1 : 0, mute: autoplay && !gesture ? 1 : 0, controls: 0, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0, playsinline: 1, modestbranding: 1, origin: location.origin },
     events: {
       onReady: () => {
@@ -250,7 +280,6 @@ function select(i) {
 }
 
 if (kids.length) {
-  if (kids.some((k) => parseVideo(k.video_url)?.kind === 'youtube')) loadYT();
   select(sel);
   // start a video as soon as the page opens: the chosen child, or the first child who has a video
   if (!parseVideo(kids[sel]?.video_url)) { const f = kids.findIndex((k) => parseVideo(k.video_url)); if (f >= 0) select(f); }
