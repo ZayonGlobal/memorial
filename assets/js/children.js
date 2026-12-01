@@ -26,12 +26,17 @@ function parseVideo(url) {
 function loadScript(src) {
   return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
 }
+// YouTube's player script. If it doesn't arrive (slow or dropped connection) we give up after 8s,
+// fall back to YouTube's standard player, and try the script again on the next play.
 function loadYT() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
   if (!ytApi) {
-    ytApi = new Promise((res) => {
-      window.onYouTubeIframeAPIReady = () => res(window.YT);
-      loadScript('https://www.youtube.com/iframe_api');
-    });
+    ytApi = new Promise((res, rej) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev?.(); res(window.YT); };
+      const t = setTimeout(() => rej(new Error('YouTube player script timed out')), 8000);
+      loadScript('https://www.youtube.com/iframe_api').catch((e) => { clearTimeout(t); rej(e); });
+    }).catch((e) => { ytApi = null; throw e; });
   }
   return ytApi;
 }
@@ -103,13 +108,13 @@ function onEnded() {
   const j = playAll ? nextWithVideo() : -1;
   if (j >= 0) { select(j); play(true); }
 }
-async function play(autoplay) {
+async function play(autoplay, gesture = true) {
   const k = kids[sel];
   const v = parseVideo(k?.video_url);
   if (!v) return idle();
   destroy();
   if (v.kind === 'youtube') {
-    await playYouTube(v.id, k, autoplay);
+    await playYouTube(v.id, k, autoplay, gesture);
   } else if (v.kind === 'vimeo') {
     player.innerHTML = `<iframe src="https://player.vimeo.com/video/${v.id}?${v.hash ? 'h=' + v.hash + '&' : ''}autoplay=${autoplay ? 1 : 0}&title=0&byline=0&portrait=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="Video of ${esc(k.name)}"></iframe>`;
     try { const Vimeo = await loadVimeo(); const p = new Vimeo.Player($('iframe', player)); p.on('ended', onEnded); current = { type: 'vimeo', obj: p }; } catch { /* plays without auto-advance */ }
@@ -136,7 +141,7 @@ const I = {
   mute: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
   fs: svg('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>')
 };
-async function playYouTube(id, k, autoplay) {
+async function playYouTube(id, k, autoplay, gesture = true) {
   const canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   player.innerHTML = `<div class="ytw paused" id="ytw">
     <div class="yt-crop"><div id="yt"></div></div>
@@ -153,7 +158,16 @@ async function playYouTube(id, k, autoplay) {
     </div>
   </div>`;
   const w = $('#ytw');
-  const YT = await loadYT();
+  let YT;
+  try { YT = await loadYT(); } catch (err) {
+    console.warn(err);
+    if (!document.body.contains(w)) return; // another video was chosen meanwhile
+    // standard YouTube player (its own controls) so the video still plays
+    player.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${autoplay ? 1 : 0}&mute=${autoplay && !gesture ? 1 : 0}&playsinline=1&rel=0&modestbranding=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen title="Video of ${esc(k.name)}"></iframe>`;
+    current = { type: 'iframe' };
+    return;
+  }
+  if (!document.body.contains(w)) return;
   let p, ended = false, seeking = false;
   const showUi = () => { w.classList.add('ui-on'); clearTimeout(ytUiTimer); ytUiTimer = setTimeout(() => w.classList.remove('ui-on'), 2600); };
   const setPlaying = (on) => {
@@ -169,11 +183,12 @@ async function playYouTube(id, k, autoplay) {
   };
   p = new YT.Player('yt', {
     videoId: id, width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
-    playerVars: { autoplay: autoplay ? 1 : 0, controls: 0, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0, playsinline: 1, modestbranding: 1, origin: location.origin },
+    playerVars: { autoplay: autoplay ? 1 : 0, mute: autoplay && !gesture ? 1 : 0, controls: 0, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3, cc_load_policy: 0, playsinline: 1, modestbranding: 1, origin: location.origin },
     events: {
       onReady: () => {
         $('#ytD').textContent = fmt(p.getDuration());
         if (autoplay) {
+          if (!gesture) { p.mute(); setMuted(true); $('#ytUnmute').hidden = false; }
           p.playVideo();
           // some phones block sound until tapped: start muted instead and offer "Tap for sound"
           ytSoundCheck = setTimeout(() => {
@@ -190,6 +205,13 @@ async function playYouTube(id, k, autoplay) {
           $('#ytSeek').value = d ? Math.round((t / d) * 1000) : 0;
           $('#ytSeek').style.setProperty('--pct', `${d ? (t / d) * 100 : 0}%`);
         }, 250);
+      },
+      onError: (e) => {
+        clearInterval(ytTimer); clearTimeout(ytSoundCheck);
+        const why = (e.data === 101 || e.data === 150 || e.data === 153) ? 'This video is not allowed to play on other websites.' : 'This video could not be played.';
+        player.innerHTML = `<div class="idle"><p style="margin:0;font-family:var(--serif);font-size:clamp(24px,3vw,34px)">${esc(k.name)}</p><p class="label" style="margin:0;font-weight:500">${why}</p><a class="btn btn-outline" style="color:#fff;border-color:#efd9c2" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">Watch on YouTube</a></div>`;
+        current = null;
+        if (playAll && nextWithVideo() >= 0) setTimeout(onEnded, 2500);
       },
       onStateChange: (e) => {
         if (e.data === YT.PlayerState.PLAYING) { ended = false; setPlaying(true); showUi(); $('#ytCoverT').textContent = k.name; }
@@ -232,7 +254,7 @@ if (kids.length) {
   select(sel);
   // start a video as soon as the page opens: the chosen child, or the first child who has a video
   if (!parseVideo(kids[sel]?.video_url)) { const f = kids.findIndex((k) => parseVideo(k.video_url)); if (f >= 0) select(f); }
-  if (parseVideo(kids[sel]?.video_url)) play(true); else idle();
+  if (parseVideo(kids[sel]?.video_url)) play(true, false); else idle();
   $('#playlist').addEventListener('click', (e) => { const b = e.target.closest('.kid'); if (!b) return; select(Number(b.dataset.i)); play(true); $('#player').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   $('#prev').onclick = () => { select(sel - 1); play(true); };
   $('#next').onclick = () => { select(sel + 1); play(true); };
