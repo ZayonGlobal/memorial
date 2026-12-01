@@ -179,7 +179,8 @@ async function playYouTube(id, k, autoplay) {
           ytSoundCheck = setTimeout(() => {
             const st = p.getPlayerState?.();
             if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) { p.mute(); p.playVideo(); setMuted(true); $('#ytUnmute').hidden = false; }
-          }, 1600);
+            else if (p.isMuted?.()) { setMuted(true); $('#ytUnmute').hidden = false; }
+          }, 900);
         }
         clearInterval(ytTimer);
         ytTimer = setInterval(() => {
@@ -202,11 +203,12 @@ async function playYouTube(id, k, autoplay) {
     }
   });
   current = { type: 'yt', obj: p };
-  $('#ytHit').onclick = () => { toggle(); showUi(); };
+  const soundOn = () => { p.unMute(); p.setVolume(100); setMuted(false); $('#ytUnmute').hidden = true; };
+  $('#ytHit').onclick = () => { if (!$('#ytUnmute').hidden) soundOn(); else toggle(); showUi(); };
   $('#ytPlay').onclick = () => { w.classList.remove('ended'); toggle(); };
   $('#ytPP').onclick = () => { toggle(); showUi(); };
   $('#ytMute').onclick = () => { if (p.isMuted()) { p.unMute(); p.setVolume(100); setMuted(false); $('#ytUnmute').hidden = true; } else { p.mute(); setMuted(true); } showUi(); };
-  $('#ytUnmute').onclick = () => { p.unMute(); p.setVolume(100); setMuted(false); $('#ytUnmute').hidden = true; };
+  $('#ytUnmute').onclick = soundOn;
   const seek = $('#ytSeek');
   seek.addEventListener('input', () => { seeking = true; const d = p.getDuration() || 0; $('#ytT').textContent = fmt((seek.value / 1000) * d); seek.style.setProperty('--pct', `${seek.value / 10}%`); showUi(); });
   seek.addEventListener('change', () => { const d = p.getDuration() || 0; p.seekTo((seek.value / 1000) * d, true); seeking = false; });
@@ -227,7 +229,10 @@ function select(i) {
 
 if (kids.length) {
   if (kids.some((k) => parseVideo(k.video_url)?.kind === 'youtube')) loadYT();
-  select(sel); idle();
+  select(sel);
+  // start a video as soon as the page opens: the chosen child, or the first child who has a video
+  if (!parseVideo(kids[sel]?.video_url)) { const f = kids.findIndex((k) => parseVideo(k.video_url)); if (f >= 0) select(f); }
+  if (parseVideo(kids[sel]?.video_url)) play(true); else idle();
   $('#playlist').addEventListener('click', (e) => { const b = e.target.closest('.kid'); if (!b) return; select(Number(b.dataset.i)); play(true); $('#player').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   $('#prev').onclick = () => { select(sel - 1); play(true); };
   $('#next').onclick = () => { select(sel + 1); play(true); };
