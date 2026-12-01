@@ -494,11 +494,23 @@ async function viewStory(c) {
       ${F({ key: 'glance_passed', label: 'Passed on' })}
       <div><button type="button" class="b ok" id="ssave">Save</button></div>
     </div></section>
+    <section class="box"><div class="box-head"><h2>Full biography</h2><p class="help">His complete biography on its own page (<a href="biography.html" target="_blank" rel="noopener">open it</a>). The His Story page links to it once there is text here.</p></div><div class="box-body ed" id="bform">
+      ${F({ key: 'bio_title', label: 'Title', placeholder: 'The Life of Special Apostle (Pastor) Israel Oludare Odusina' })}
+      ${F({ key: 'bio_intro', label: 'Short introduction (optional)', type: 'textarea', rows: 2 })}
+      ${F({ key: 'bio_full', label: 'The full biography', type: 'textarea', rows: 22, help: 'Paste the whole text. Leave an empty line between paragraphs. To start a chapter, put its title on its own line beginning with ## (for example: ## His Early Years).' })}
+      <div class="grid2">${F({ key: 'bio_pdf_url', label: 'PDF copy to download (optional link)', type: 'url' })}${F({ key: 'bio_closing', label: 'Closing line', placeholder: 'Forever loved, forever remembered.' })}</div>
+      <div><button type="button" class="b ok" id="bsave">Save biography</button></div>
+    </div></section>
     <section class="box"><div class="box-head"><h2>Story sections</h2><p class="help">Shown in order. The "In his words" quote appears after the third section.</p></div><div class="box-body" id="secs"></div></section>
     <section class="box"><div class="box-head"><h2>Timeline</h2></div><div class="box-body" id="tl"></div></section>`;
   $('#ssave').onclick = async (e) => {
     busy(e.currentTarget, true);
     try { await saveSettings(readFields($('#sform'))); toast('Saved'); } catch (ex) { toast(ex.message); }
+    busy(e.currentTarget, false);
+  };
+  $('#bsave').onclick = async (e) => {
+    busy(e.currentTarget, true);
+    try { await saveSettings(readFields($('#bform'))); toast('Biography saved'); } catch (ex) { toast(ex.message); }
     busy(e.currentTarget, false);
   };
   listEditor($('#secs'), {

@@ -104,7 +104,7 @@ ${s.show_service && funeralEvents.length ? `<section class="fun" id="funeral" ar
           <img src="assets/img/archive/thumbs/younger-IMG_20261124_080144_901.webp" alt="" loading="lazy" decoding="async">
           <img src="assets/img/archive/thumbs/wawa-IMG_20261124_153731_463.webp" alt="" loading="lazy" decoding="async">
         </div>
-        <div class="archive-story-actions"><a class="btn btn-dark" href="story.html">Read his story</a><a class="btn btn-outline" href="gallery.html">Photo albums</a></div>
+        <div class="archive-story-actions"><a class="btn btn-dark" href="story.html">Read his story</a>${(s.bio_full || '').trim() ? '<a class="btn btn-outline" href="biography.html">Full biography</a>' : '<a class="btn btn-outline" href="gallery.html">Photo albums</a>'}</div>
       </div>
       <ol class="hs-list">
         ${chapters.map((c, i) => `<li class="reveal"><a href="story.html#sec-${esc(c.sort)}">

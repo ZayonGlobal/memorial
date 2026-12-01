@@ -64,6 +64,7 @@ main.innerHTML = `
     <p class="years rise d2">${esc(s.birth_year || '')} — ${esc(s.death_year || '')}</p>
     <div class="rise d3">${ornament()}</div>
     ${s.story_intro ? `<p class="lead rise d4" style="margin-top:26px">${esc(s.story_intro)}</p>` : ''}
+    ${(s.bio_full || '').trim() ? `<a class="btn btn-dark rise d4" href="biography.html" style="margin-top:26px">Read his full biography</a>` : ''}
   </div>
 </section>
 
@@ -101,7 +102,7 @@ main.innerHTML = `
 <section class="next-band">
   <div class="wrap">
     <div><p class="eyebrow gd" style="font-size:20px">Continue</p><p class="big">See more of him, and share what he meant to you</p></div>
-    <div class="archive-story-actions"><a class="btn btn-dark" href="gallery.html">Photo Gallery →</a><a class="btn btn-outline" href="tributes.html">Tributes →</a></div>
+    <div class="archive-story-actions">${(s.bio_full || '').trim() ? '<a class="btn btn-dark" href="biography.html">Full Biography →</a>' : ''}<a class="btn btn-dark" href="gallery.html">Photo Gallery →</a><a class="btn btn-outline" href="tributes.html">Tributes →</a></div>
   </div>
 </section>`;
 

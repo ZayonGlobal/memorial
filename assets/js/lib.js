@@ -177,7 +177,7 @@ export async function layout(active) {
       <p class="eyebrow" style="margin-top:22px;font-size:19px">In loving memory of</p>
       <p class="name">${esc(name)}</p>
       <p style="margin:8px 0 0;font-size:12px;letter-spacing:.3em;text-transform:uppercase">${esc(s.birth_year || '')} — ${esc(s.death_year || '')}</p>
-      <nav aria-label="Footer">${NAV.slice(1).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</nav>
+      <nav aria-label="Footer">${NAV.slice(1).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}${(s.bio_full || '').trim() ? '<a href="biography.html">Full Biography</a>' : ''}</nav>
       <p class="note">${esc(s.footer_note || 'Built with love by his family')} · <a class="admin-link" href="admin.html">Family login</a></p>
     </div></footer>`;
   }
