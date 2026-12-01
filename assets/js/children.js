@@ -97,9 +97,11 @@ function idle() {
   </div>`;
   $('#bigplay')?.addEventListener('click', () => play(true));
 }
+// next child (after the current one) who has a video, for Play all
+const nextWithVideo = () => { for (let j = sel + 1; j < kids.length; j++) if (parseVideo(kids[j].video_url)) return j; return -1; };
 function onEnded() {
-  if (playAll && sel < kids.length - 1) { select(sel + 1); play(true); }
-  else if (playAll) { select(0); }
+  const j = playAll ? nextWithVideo() : -1;
+  if (j >= 0) { select(j); play(true); }
 }
 async function play(autoplay) {
   const k = kids[sel];
@@ -193,7 +195,7 @@ async function playYouTube(id, k, autoplay) {
         else if (e.data === YT.PlayerState.PAUSED) { setPlaying(false); $('#ytCoverT').textContent = k.name; }
         else if (e.data === YT.PlayerState.ENDED) {
           ended = true; setPlaying(false);
-          if (playAll && sel < kids.length - 1) onEnded();
+          if (playAll && nextWithVideo() >= 0) onEnded();
           else { w.classList.add('ended'); $('#ytCoverT').textContent = 'Watch again'; }
         }
       }
