@@ -14,7 +14,7 @@ const isMinistry = (t) => /ministry|mission/i.test(t || '');
 const SECTIONS = [
   { key: 'early', id: 'early-life', title: 'Early life &amp; family', plain: 'Early life & family' },
   { key: 'edu', id: 'education', title: 'Education', plain: 'Education',
-    note: 'From primary school in Imodi to his Diploma in Theology from the Orimolade Theological Institute, his BTh and Master of Theology from UMCA Theological Seminary, and his certification as a teacher (TRCN) and children's teacher (CEF, TCE 1).' },
+    note: 'From primary school in Imodi to his Diploma in Theology from the Orimolade Theological Institute, his BTh and Master of Theology from UMCA Theological Seminary, and his certification as a teacher (TRCN) and children\'s teacher (CEF, TCE 1).' },
   { key: 'ministry', id: 'missions', title: 'Ministry &amp; missions', plain: 'Ministry & missions',
     note: 'As a rural evangelist, church planter and Chairman of the Church Planting and Mission Board in the Cherubim and Seraphim Movement Church, he took the gospel to Wawa, Jika, Kainji, Shao Ile and many other communities.' },
 ];
@@ -90,7 +90,7 @@ for (const k of Object.keys(shared)) {
 const flat = {};
 function photoBtn(k, p, i) {
   return `<button type="button" class="photo" data-sec="${k}" data-i="${i}" aria-label="View photograph${p.cap ? ': ' + esc(p.cap) : ''}">
-    <img src="${esc(p.thumb || p.src)}" ${p.w ? `width="${p.w}" height="${p.h}"` : ''} alt="${esc(p.alt)}" loading="lazy" decoding="async">
+    <img src="${esc(p.thumb || p.src)}" ${p.w ? `width="${p.w}" height="${p.h}"` : ''} alt="${esc(p.alt)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" style="opacity:1" data-full="${esc(p.src)}">
     ${p.cap ? `<span class="pcap"><span class="c">${esc(p.cap)}</span></span>` : ''}
   </button>`;
 }
@@ -111,11 +111,17 @@ for (const s of SECTIONS) {
   $(`#${s.key}-n`).textContent = flat[s.key].length ? plural(flat[s.key].length) : '';
 }
 
-// fade each photo in as it arrives
-const shown = (img) => img.classList.add('ld');
+// Images remain visible without relying on load events. Retry a failed thumbnail with the original.
 main.querySelectorAll('.photo img').forEach((img) => {
-  if (img.complete && img.naturalWidth) shown(img);
-  else { img.addEventListener('load', () => shown(img), { once: true }); img.addEventListener('error', () => shown(img), { once: true }); }
+  const recover = () => {
+    if (img.dataset.full && img.getAttribute('src') !== img.dataset.full) {
+      img.src = img.dataset.full;
+      return;
+    }
+    img.alt = 'Photo unavailable — tap to open';
+  };
+  img.addEventListener('error', recover);
+  if (img.complete && !img.naturalWidth) recover();
 });
 
 main.addEventListener('click', (e) => {
