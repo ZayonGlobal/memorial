@@ -20,7 +20,7 @@ const photosBySection = {};
 for (const se of seR.data || []) {
   const target = SEASON_TO_SECTION[se.sort] ?? sections[sections.length - 1]?.sort;
   const fam = (phR.data || []).filter((p) => p.season_id === se.id).map((p) => ({ src: publicUrl(p.image_url), caption: p.caption || '', meta: se.title }));
-  const sh = (shR.data || []).filter((p) => p.season_id === se.id).map((p) => ({ src: publicUrl(p.image_path), caption: p.caption || '', meta: `Shared by ${p.uploader_name}${p.year_text ? ' · ' + p.year_text : ''}` }));
+  const sh = (shR.data || []).filter((p) => p.season_id === se.id).map((p) => ({ src: publicUrl(p.image_path), caption: p.caption || '', meta: p.year_text || '' }));
   (photosBySection[target] ||= []).push(...fam, ...sh);
 }
 const strip = (x) => {
