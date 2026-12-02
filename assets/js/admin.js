@@ -34,7 +34,7 @@ async function enter(user) {
 // =====================================================================
 function renderLogin(msg = '') {
   app.innerHTML = `<div class="admin-center"><div class="login">
-    <p class="eyebrow gd" style="font-size:20px">In Loving Memory</p>
+    <p class="eyebrow gd" style="font-size:20px">Odusina Israel Memorial</p>
     <h1>Family Admin</h1>
     <p class="muted" style="margin:8px 0 0">Sign in to review tributes and photos and update the site.</p>
     <form class="form" id="login">

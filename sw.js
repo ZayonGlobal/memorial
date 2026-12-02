@@ -6,7 +6,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'In Loving Memory', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Odusina Israel Memorial', {
     body: d.body || '',
     icon: '/assets/img/icon-192.png',
     badge: '/assets/img/badge-96.png',

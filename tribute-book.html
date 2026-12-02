@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Tribute Book — In Loving Memory</title>
+<title>Tribute Book — Odusina Israel Memorial</title>
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
@@ -45,7 +45,7 @@
   const s = await getSettings();
   const { data, error } = await sb.from('memorial_tributes').select('*').eq('status', 'approved').order('featured', { ascending: false }).order('created_at');
   const rows = data || [];
-  document.title = `Tributes — ${s.name || 'In Loving Memory'}`;
+  document.title = `Tributes — Odusina Israel Memorial`;
   document.getElementById('book').innerHTML = `
     <section class="cover">
       <p class="e">In loving memory of</p>

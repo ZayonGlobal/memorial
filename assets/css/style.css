@@ -1216,3 +1216,7 @@ a.composer-prompt{text-decoration:none;cursor:pointer}
   .gal-share-btn{width:100%;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.gal .photo img{transition:none}}
+
+/* longer site name: keep it on one line on small phones */
+.brand span{white-space:nowrap}
+@media(max-width:380px){.brand span{font-size:18px}}

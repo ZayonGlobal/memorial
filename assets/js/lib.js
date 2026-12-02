@@ -109,10 +109,10 @@ const NAV = [
 
 export async function layout(active) {
   const s = await getSettings();
-  const name = s.name || 'In Loving Memory';
-
-  if (active !== 'home') document.title = `${document.title.split('—')[0].trim()} — ${name}`;
-  else document.title = `In Loving Memory of ${name}`;
+  const name = s.name || 'Israel Oludare Odusina';
+  const SITE = 'Odusina Israel Memorial';
+  if (active !== 'home') document.title = `${document.title.split('—')[0].trim()} — ${SITE}`;
+  else document.title = SITE;
 
   const head = $('#site-header');
   if (head) {
@@ -130,7 +130,7 @@ export async function layout(active) {
       </div></div>`;
     }
     head.outerHTML = `${bar}<header class="site-header ${active === 'home' ? 'over' : ''}"><div class="wrap">
-      <a class="brand" href="index.html">${icon.flame(22)}<span>In Loving Memory</span></a>
+      <a class="brand" href="index.html">${icon.flame(22)}<span>Odusina Israel Memorial</span></a>
       <nav aria-label="Main"><div class="nav-links" id="nav-links">
         ${NAV.map(([href, label, key]) => `<a href="${href}" ${key === active ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
         <a class="nav-candle-m" href="tributes.html#candle">Light a Candle</a>
