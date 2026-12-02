@@ -1220,3 +1220,12 @@ a.composer-prompt{text-decoration:none;cursor:pointer}
 /* longer site name: keep it on one line on small phones */
 .brand span{white-space:nowrap}
 @media(max-width:380px){.brand span{font-size:18px}}
+
+/* text search engines can read before the page's scripts draw it (replaced on load) */
+.seo-pre{display:flex;align-items:center;text-align:center;color:var(--on-dark-2)}
+.seo-pre .wrap{max-width:720px;padding-block:60px}
+.seo-pre h1{font-family:var(--serif);font-weight:500;font-size:clamp(28px,4vw,44px);line-height:1.2;color:var(--on-dark);margin:0 0 12px}
+.seo-pre p{margin:0 0 10px;font-size:16px;line-height:1.7}
+.site-footer .credit{margin-top:10px;font-size:12px;letter-spacing:.04em;color:var(--on-dark-3)}
+.site-footer .credit a{color:var(--on-dark-2);text-decoration:underline;text-underline-offset:3px}
+.site-footer .credit a:hover{color:var(--on-dark)}

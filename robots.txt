@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /tribute-book
+
+Sitemap: https://odusinaisrael.com.ng/sitemap.xml

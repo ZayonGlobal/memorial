@@ -110,9 +110,7 @@ const NAV = [
 export async function layout(active) {
   const s = await getSettings();
   const name = s.name || 'Israel Oludare Odusina';
-  const SITE = 'Odusina Israel Memorial';
-  if (active !== 'home') document.title = `${document.title.split('—')[0].trim()} — ${SITE}`;
-  else document.title = SITE;
+  // page titles are written in each page's HTML (tuned for search results)
 
   const head = $('#site-header');
   if (head) {
@@ -179,6 +177,7 @@ export async function layout(active) {
       <p style="margin:8px 0 0;font-size:12px;letter-spacing:.3em;text-transform:uppercase">${esc(s.birth_year || '')} — ${esc(s.death_year || '')}</p>
       <nav aria-label="Footer">${NAV.slice(1).map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</nav>
       <p class="note">${esc(s.footer_note || 'Built with love by his family')} · <a class="admin-link" href="admin.html">Family login</a></p>
+      <p class="credit">Built by <a href="https://zayonstudios.com.ng" target="_blank" rel="noopener">Zayon Studios</a></p>
     </div></footer>`;
   }
   if (s.petals !== false) startPetals(s.petals_amount || 'medium');
