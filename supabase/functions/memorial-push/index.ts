@@ -1,5 +1,6 @@
 // memorial-push: sends phone alerts to the family admins.
-//  - POST from the database trigger (header x-hook-secret) when a new tribute or photo is waiting
+//  - POST from the database trigger (header x-hook-secret) when a new tribute or photo is waiting,
+//    and when an admin approves one (sent to every other admin device, not the one that approved it)
 //  - POST { type: 'test' } from a signed-in admin (Authorization: Bearer <session>) to test their phone
 //  - GET ?publicKey=1 returns the public key phones need to subscribe
 // The key pair is created on first use and kept in Supabase Vault; it never leaves the server.
@@ -38,6 +39,17 @@ async function config(): Promise<Cfg> {
 const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1).trimEnd() + "…" : t);
 function message(b: Record<string, string>) {
   const name = (b.name || "Someone").trim();
+  if (b.type === "approved") {
+    const isT = b.kind === "tribute";
+    return {
+      title: isT ? `Tribute approved: ${name}` : `Photo approved: ${name}`,
+      body: isT
+        ? `“${clip((b.excerpt || "").replace(/\s+/g, " "), 100)}” is now on the site.`
+        : (b.excerpt ? `“${clip(b.excerpt.replace(/\s+/g, " "), 100)}” is now in the gallery.` : "It is now in the gallery."),
+      url: isT ? "/admin?v=moderation&s=approved" : "/admin?v=moderation&t=photos&s=approved",
+      tag: isT ? `approved-tribute-${b.id}` : `approved-photos-${name.toLowerCase()}`,
+    };
+  }
   if (b.type === "tribute") {
     return {
       title: `New tribute from ${name}`,
@@ -79,10 +91,12 @@ Deno.serve(async (req) => {
     const hook = req.headers.get("x-hook-secret");
     if (hook) {
       if (!c.hook_secret || hook !== c.hook_secret) return json({ error: "forbidden" }, 403);
-      if (body.type !== "tribute" && body.type !== "photo") return json({ error: "ignored" }, 200); // never candles
+      if (body.type !== "tribute" && body.type !== "photo" && body.type !== "approved") return json({ error: "ignored" }, 200); // never candles
       const { data, error } = await db.from("memorial_push_subscriptions").select("id,endpoint,p256dh,auth");
       if (error) throw error;
-      return json(await send(data || [], message(body)));
+      // the device that approved it already knows, so it is left out
+      const subs = (data || []).filter((s) => !(body.type === "approved" && body.skip && s.endpoint === body.skip));
+      return json(await send(subs, message(body)));
     }
 
     if (body.type === "test") {

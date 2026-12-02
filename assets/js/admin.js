@@ -232,7 +232,14 @@ async function removeFile(path) {
 // =====================================================================
 //  MODERATION
 // =====================================================================
-let modStatus = 'pending', modType = new URLSearchParams(location.search).get('t') === 'photos' ? 'photos' : 'tributes';
+async function thisDevice() {
+  try {
+    if (!('serviceWorker' in navigator)) return null;
+    const reg = await navigator.serviceWorker.getRegistration();
+    return (await reg?.pushManager.getSubscription())?.endpoint || null;
+  } catch { return null; }
+}
+let modStatus = new URLSearchParams(location.search).get('s') === 'approved' ? 'approved' : 'pending', modType = new URLSearchParams(location.search).get('t') === 'photos' ? 'photos' : 'tributes';
 async function viewModeration(c) {
   const [{ t, p }, approvedT, candles] = await Promise.all([
     pendingCount(),
@@ -308,8 +315,10 @@ async function loadQueue() {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const row = b.closest('.qrow'); const id = row.dataset.id; const act = b.dataset.act;
     let patch;
-    if (act === 'approve') patch = { status: 'approved' };
-    if (act === 'pin') patch = { status: 'approved', featured: true };
+    // this device's alert address, so the "approved" alert goes to the other admins' phones, not this one
+    const here = (act === 'approve' || act === 'pin') ? await thisDevice() : null;
+    if (act === 'approve') patch = { status: 'approved', reviewed_on: here };
+    if (act === 'pin') patch = { status: 'approved', featured: true, reviewed_on: here };
     if (act === 'unpin') patch = { featured: false };
     if (act === 'reject') patch = isT ? { status: 'rejected', featured: false } : { status: 'rejected' };
     busy(b, true, '…');
