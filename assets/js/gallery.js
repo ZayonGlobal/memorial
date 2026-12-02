@@ -17,13 +17,12 @@ const SECTIONS = [
     note: 'From primary school in Imodi to his theology degrees at UMCA Theological Seminary and his teaching at the Orimolade Theological Institute.' },
   { key: 'ministry', id: 'missions', title: 'Ministry &amp; missions', plain: 'Ministry & missions',
     note: 'As a rural evangelist, church planter and Chairman of the Church Planting and Mission Board in the Cherubim and Seraphim Movement Church, he took the gospel to Wawa, Jika, Kainji, Shao Ile and many other communities.' },
-  { key: 'other', id: 'shared', title: 'Shared by family &amp; friends', plain: 'Shared by family & friends' }
 ];
 // which section a photo tagged with this season belongs to
 function secOf(seasonId) {
-  if (!seasonId) return 'other';
+  if (!seasonId) return 'early'; // no category chosen: it joins the family section
   const s = seasons.find((x) => x.id === seasonId);
-  if (!s) return 'other';
+  if (!s) return 'early';
   if (eduSeason && s.id === eduSeason.id) return 'edu';
   return isMinistry(s.title) ? 'ministry' : 'early';
 }
@@ -84,7 +83,7 @@ for (const p of shR.data || []) {
     meta: [p.people, seasonName(p.season_id), p.year_text].filter(Boolean).join(' · ') });
 }
 for (const k of Object.keys(shared)) {
-  if (shared[k].length) groups[k].push({ key: 'shared-' + k, title: k === 'other' ? '' : 'Shared by family & friends', photos: shared[k] });
+  if (shared[k].length) groups[k].push({ key: 'shared-' + k, title: 'Shared by family & friends', photos: shared[k] });
 }
 
 // ---------- render: sub-heading per album, then the photos themselves ----------
@@ -129,10 +128,10 @@ main.addEventListener('click', (e) => {
 
 // ---------- upload form ----------
 function seasonOptions() {
-  return SECTIONS.filter((s) => s.key !== 'other').map((s) => {
+  return SECTIONS.map((s) => {
     const opts = seasons.filter((x) => secOf(x.id) === s.key);
     return opts.length ? `<optgroup label="${esc(s.title)}">${opts.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</optgroup>` : '';
-  }).join('') + '<optgroup label="Other"><option value="">Not sure / other</option></optgroup>';
+  }).join('') + '<optgroup label="Other"><option value="">Not sure (family)</option></optgroup>';
 }
 let shareKey = null;
 function closeShare() {
@@ -140,15 +139,15 @@ function closeShare() {
   document.querySelectorAll('[data-share]').forEach((b) => { b.hidden = false; });
   shareKey = null;
 }
-function openShare(key = 'other') {
-  const sec = SECTIONS.find((s) => s.key === key) || SECTIONS[3];
+function openShare(key = 'early') {
+  const sec = SECTIONS.find((s) => s.key === key) || SECTIONS[0];
   const up = $('#upload');
   document.querySelectorAll('[data-share]').forEach((b) => { b.hidden = b.dataset.share === sec.key; });
   document.querySelector(`[data-slot="${sec.key}"]`).appendChild(up);
   if (!$('#gform')) renderForm();
   up.hidden = false; shareKey = sec.key;
   const first = seasons.find((x) => secOf(x.id) === sec.key);
-  $('#g-season').value = sec.key === 'other' || !first ? '' : first.id;
+  $('#g-season').value = first ? first.id : '';
   up.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function renderForm() {
@@ -227,8 +226,9 @@ function renderForm() {
   });
 }
 
-$('#heroShare').addEventListener('click', (e) => { e.preventDefault(); openShare('other'); });
+$('#heroShare').addEventListener('click', (e) => { e.preventDefault(); openShare('early'); });
 main.removeAttribute('aria-busy');
 reveal();
-if (location.hash === '#upload') openShare('other');
+if (location.hash === '#upload') openShare('early');
+else if (location.hash === '#shared') document.getElementById('early-life')?.scrollIntoView();
 else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
