@@ -14,7 +14,7 @@ const isMinistry = (t) => /ministry|mission/i.test(t || '');
 const SECTIONS = [
   { key: 'early', id: 'early-life', title: 'Early life &amp; family', plain: 'Early life & family' },
   { key: 'edu', id: 'education', title: 'Education', plain: 'Education',
-    note: 'From primary school in Imodi to his theology degrees at UMCA Theological Seminary and his teaching at the Orimolade Theological Institute.' },
+    note: 'From primary school in Imodi to his Diploma in Theology from the Orimolade Theological Institute, his BTh and Master of Theology from UMCA Theological Seminary, and his certification as a teacher (TRCN) and children's teacher (CEF, TCE 1).' },
   { key: 'ministry', id: 'missions', title: 'Ministry &amp; missions', plain: 'Ministry & missions',
     note: 'As a rural evangelist, church planter and Chairman of the Church Planting and Mission Board in the Cherubim and Seraphim Movement Church, he took the gospel to Wawa, Jika, Kainji, Shao Ile and many other communities.' },
 ];
