@@ -1,4 +1,5 @@
 import { sb, layout, esc, icon, bokeh, publicUrl, reveal, fmtDate, candleCount, lightCandle, hasLitCandle, candleToast, flyFlames, uploadImage, lightbox, toast, $ } from './lib.js';
+const MAXP = 6; // photos per tribute
 
 const main = document.getElementById('main');
 await layout('tributes');
@@ -56,8 +57,14 @@ renderCandle();
 
 // ---------- thread: one long column, newest first, pinned tributes on top ----------
 const initials = (n) => (n || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const photosOf = (t) => (t.photo_paths?.length ? t.photo_paths : t.photo_path ? [t.photo_path] : []).map(publicUrl);
+function photoBlock(t) {
+  const ps = photosOf(t);
+  if (!ps.length) return '';
+  if (ps.length === 1) return `<button type="button" class="post-photo" data-lb="0" data-cap="${esc(t.name)}" data-srcs="${esc(JSON.stringify(ps))}"><img src="${esc(ps[0])}" alt="Photo shared by ${esc(t.name)}" loading="lazy"></button>`;
+  return `<div class="post-photos n${Math.min(ps.length, 4)}">${ps.slice(0, 4).map((u, i) => `<button type="button" class="pp" data-lb="${i}" data-cap="${esc(t.name)}" data-srcs="${esc(JSON.stringify(ps))}" aria-label="View photo ${i + 1} of ${ps.length}"><img src="${esc(u)}" alt="Photo ${i + 1} shared by ${esc(t.name)}" loading="lazy">${i === 3 && ps.length > 4 ? `<span class="pp-more">+${ps.length - 4}</span>` : ''}</button>`).join('')}</div>`;
+}
 function post(t) {
-  const img = t.photo_path ? publicUrl(t.photo_path) : '';
   const long = (t.message || '').length > 700 || (t.message || '').split('\n').length > 9;
   return `<article class="post ${t.featured ? 'pinned' : ''} reveal">
     ${t.featured ? `<p class="post-pin">${icon.pin()}Pinned by the family</p>` : ''}
@@ -68,7 +75,7 @@ function post(t) {
     </header>
     <div class="post-body ${long ? 'clamp' : ''}"><p>${esc(t.message)}</p></div>
     ${long ? '<button type="button" class="post-more" data-more aria-expanded="false">Continue reading</button>' : ''}
-    ${img ? `<button type="button" class="post-photo" data-lb="${esc(img)}" data-cap="${esc(t.name)}"><img src="${esc(img)}" alt="Photo shared by ${esc(t.name)}" loading="lazy"></button>` : ''}
+    ${photoBlock(t)}
   </article>`;
 }
 let page = 0, done = false, busy = false;
@@ -79,7 +86,7 @@ async function load() {
   end.textContent = 'Loading tributes…'; end.className = 'thread-end loading';
   const from = page * PAGE;
   const { data, error, count } = await sb.from('memorial_tributes')
-    .select('id,name,relationship,location,message,photo_path,created_at,featured', page === 0 ? { count: 'exact' } : undefined)
+    .select('id,name,relationship,location,message,photo_path,photo_paths,created_at,featured', page === 0 ? { count: 'exact' } : undefined)
     .eq('status', 'approved').order('featured', { ascending: false }).order('created_at', { ascending: false })
     .range(from, from + PAGE - 1);
   busy = false;
@@ -104,7 +111,7 @@ $('#list').addEventListener('click', (e) => {
   const m = e.target.closest('[data-more]');
   if (m) { const b = m.previousElementSibling; const open = b.classList.toggle('clamp') === false; m.textContent = open ? 'Show less' : 'Continue reading'; m.setAttribute('aria-expanded', String(open)); return; }
   const b = e.target.closest('[data-lb]');
-  if (b) lightbox([{ src: b.dataset.lb, caption: `Shared by ${b.dataset.cap}` }]);
+  if (b) { const srcs = JSON.parse(b.dataset.srcs || '[]'); lightbox(srcs.map((src, i) => ({ src, caption: `Shared by ${b.dataset.cap}`, meta: srcs.length > 1 ? `${i + 1} of ${srcs.length}` : '' })), Number(b.dataset.lb) || 0); }
 });
 
 // ---------- form ----------
@@ -128,9 +135,9 @@ function renderForm() {
       <div class="field"><label for="t-rel">Relationship to him *</label><select id="t-rel" name="relationship" required><option value="">Choose one</option>${RELS.map((r) => `<option>${esc(r)}</option>`).join('')}</select></div>
       <div class="field"><label for="t-loc">Location <span class="opt">(optional)</span></label><input id="t-loc" name="location" maxlength="120" placeholder="City, country"></div>
       <div class="field"><label for="t-msg">Your tribute *</label><textarea id="t-msg" name="message" rows="7" required maxlength="6000" placeholder="Share a memory, a lesson he taught you, or what he meant to you."></textarea></div>
-      <div class="field"><span class="lbl">Photo with him <span class="opt">(optional)</span></span>
-        <label class="drop" for="t-photo" style="min-height:84px;flex-direction:row" id="tdrop">${icon.upload()}<span>Upload a photo</span></label>
-        <input id="t-photo" name="photo" type="file" accept="image/*" class="sr-only">
+      <div class="field"><span class="lbl">Photos with him <span class="opt">(optional, up to ${MAXP})</span></span>
+        <label class="drop" for="t-photo" style="min-height:84px;flex-direction:row" id="tdrop">${icon.upload()}<span>Upload photos</span></label>
+        <input id="t-photo" name="photo" type="file" accept="image/*" multiple class="sr-only">
         <div class="previews" id="tprev"></div>
       </div>
       <p class="err" id="terr" role="alert" hidden></p>
@@ -139,25 +146,34 @@ function renderForm() {
       <button class="composer-cancel" type="button" id="tcancel">Cancel</button>
     </form></div>`;
   $('#tcancel').addEventListener('click', renderPrompt);
-  let file = null;
+  let files = [];
   const inp = $('#t-photo');
   const showPrev = () => {
-    $('#tprev').innerHTML = file ? `<figure><img src="${URL.createObjectURL(file)}" alt="Selected photo"><button type="button" aria-label="Remove photo" id="trm">×</button></figure>` : '';
-    $('#trm')?.addEventListener('click', () => { file = null; inp.value = ''; showPrev(); });
+    $('#tprev').innerHTML = files.map((f, i) => `<figure><img src="${URL.createObjectURL(f)}" alt="Selected photo ${i + 1}"><button type="button" aria-label="Remove photo ${i + 1}" data-rm="${i}">×</button></figure>`).join('');
+    $('#tdrop span').textContent = files.length ? (files.length < MAXP ? 'Add more photos' : `${MAXP} photos chosen`) : 'Upload photos';
   };
-  inp.addEventListener('change', () => { file = inp.files[0] || null; showPrev(); });
+  inp.addEventListener('change', () => {
+    const picked = [...inp.files].filter((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+    const before = files.length + picked.length;
+    files = files.concat(picked).slice(0, MAXP); inp.value = ''; showPrev();
+    const err = $('#terr'); if (before > MAXP) { err.textContent = `You can add up to ${MAXP} photos to one tribute. The first ${MAXP} were kept.`; err.hidden = false; } else err.hidden = true;
+  });
+  $('#tprev').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (b) { files.splice(Number(b.dataset.rm), 1); showPrev(); } });
   $('#tform').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('#terr'); err.hidden = true;
     if ($('#t-web').value) return; // bot
     const name = $('#t-name').value.trim(), relationship = $('#t-rel').value, message = $('#t-msg').value.trim(), location = $('#t-loc').value.trim();
     if (!name || !relationship || !message) { err.textContent = 'Please add your name, your relationship to him, and your tribute.'; err.hidden = false; return; }
-    const btn = $('#tsubmit'); btn.disabled = true; btn.textContent = file ? 'Uploading photo…' : 'Sending…';
+    const btn = $('#tsubmit'); btn.disabled = true; btn.textContent = 'Sending…';
     try {
-      let photo_path = null;
-      if (file) photo_path = await uploadImage(file);
+      const paths = [];
+      for (const f of files) {
+        btn.textContent = files.length > 1 ? `Uploading photo ${paths.length + 1} of ${files.length}…` : 'Uploading photo…';
+        paths.push(await uploadImage(f));
+      }
       btn.textContent = 'Sending…';
-      const { error } = await sb.from('memorial_tributes').insert({ name, relationship, location: location || null, message, photo_path });
+      const { error } = await sb.from('memorial_tributes').insert({ name, relationship, location: location || null, message, photo_path: paths[0] || null, photo_paths: paths.length ? paths : null });
       if (error) throw error;
       $('#write').innerHTML = `<div class="form-card composer-card"><div class="thanks">${icon.flameSolid(40, 52)}<h2>Thank you</h2><p>Your tribute has been received. It will appear here once the family has reviewed it.</p><button class="btn btn-outline" type="button" id="again" style="margin-top:22px">Write another</button></div></div>`;
       $('#again').onclick = renderForm;

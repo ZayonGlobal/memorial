@@ -285,7 +285,8 @@ async function loadQueue() {
   if (!data.length) { box.innerHTML = `<p class="muted" style="padding:24px 20px">${modStatus === 'pending' ? 'Nothing waiting for review. ' : ''}No ${isT ? 'tributes' : 'photos'} here.</p>`; return; }
 
   box.innerHTML = data.map((r) => {
-    const img = isT ? r.photo_path : r.image_path;
+    const imgs = isT ? (r.photo_paths?.length ? r.photo_paths : r.photo_path ? [r.photo_path] : []) : (r.image_path ? [r.image_path] : []);
+    const img = imgs[0];
     const acts = [];
     if (modStatus === 'pending') {
       acts.push(`<button class="b ok" data-act="approve">Approve</button>`);
@@ -298,8 +299,8 @@ async function loadQueue() {
       acts.push(`<button class="b ok" data-act="approve">Publish</button>`);
     }
     acts.push(`<button class="b bad" data-act="delete">Delete</button>`);
-    return `<div class="qrow" data-id="${esc(r.id)}" data-img="${esc(img || '')}">
-      <div class="thumb">${img ? `<img src="${esc(publicUrl(img))}" alt="" data-zoom="${esc(publicUrl(img))}">` : '“'}</div>
+    return `<div class="qrow" data-id="${esc(r.id)}" data-img="${esc(JSON.stringify(imgs))}">
+      <div class="thumb">${img ? `<img src="${esc(publicUrl(img))}" alt="" data-zoom="${esc(JSON.stringify(imgs.map(publicUrl)))}">${imgs.length > 1 ? `<span class="thumb-n">${imgs.length} photos</span>` : ''}` : '“'}</div>
       <div class="info">
         <p class="meta"><b>${esc(isT ? r.name : r.uploader_name)}</b>${isT ? `<small>${esc(r.relationship)}${r.location ? ' · ' + esc(r.location) : ''}</small>` : ''}<time>${esc(fmtDate(r.created_at))}</time>${r.featured ? '<span class="tag-s pin">Pinned</span>' : ''}</p>
         ${isT ? `<p class="msg">${esc(r.message)}</p>` : `<p class="msg">${esc([r.caption, r.people && 'With: ' + r.people, r.year_text].filter(Boolean).join('\n') || 'No caption')}</p>
@@ -311,7 +312,7 @@ async function loadQueue() {
 
   box.onclick = async (e) => {
     const z = e.target.closest('[data-zoom]');
-    if (z) return lightbox([{ src: z.dataset.zoom }]);
+    if (z) { const srcs = JSON.parse(z.dataset.zoom); return lightbox(srcs.map((src, i) => ({ src, meta: srcs.length > 1 ? `${i + 1} of ${srcs.length}` : '' }))); }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const row = b.closest('.qrow'); const id = row.dataset.id; const act = b.dataset.act;
     let patch;
@@ -326,7 +327,7 @@ async function loadQueue() {
       if (!confirm('Delete this permanently? This cannot be undone.')) return busy(b, false);
       const { error } = await sb.from(table).delete().eq('id', id);
       if (error) { busy(b, false); return toast(error.message); }
-      await removeFile(row.dataset.img);
+      for (const pth of JSON.parse(row.dataset.img || '[]')) await removeFile(pth);
     } else {
       const { error } = await sb.from(table).update(patch).eq('id', id);
       if (error) { busy(b, false); return toast(error.message); }

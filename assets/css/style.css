@@ -1229,3 +1229,15 @@ a.composer-prompt{text-decoration:none;cursor:pointer}
 .site-footer .credit{margin-top:10px;font-size:12px;letter-spacing:.04em;color:var(--on-dark-3)}
 .site-footer .credit a{color:var(--on-dark-2);text-decoration:underline;text-underline-offset:3px}
 .site-footer .credit a:hover{color:var(--on-dark)}
+
+/* tributes with several photos: a tidy grid of up to four, "+N" on the last */
+.post-photos{display:grid;gap:6px;margin-top:20px;border-radius:14px;overflow:hidden;max-width:560px}
+.post-photos.n2{grid-template-columns:1fr 1fr}
+.post-photos.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.post-photos.n3 .pp:first-child{grid-row:span 2}
+.post-photos.n4{grid-template-columns:1fr 1fr}
+.post-photos .pp{all:unset;position:relative;display:block;cursor:zoom-in;background:#f6ece2;aspect-ratio:1/1;overflow:hidden}
+.post-photos.n3 .pp:first-child{aspect-ratio:auto}
+.post-photos .pp img{width:100%;height:100%;object-fit:cover;display:block}
+.post-photos .pp:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.pp-more{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(42,15,11,.55);color:#fff;font-size:26px;font-weight:600}

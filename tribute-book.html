@@ -57,7 +57,7 @@
     ${error ? `<p class="empty">Could not load tributes.</p>` : rows.length ? rows.map((t) => `
       <article>
         <p>${esc(t.message)}</p>
-        ${t.photo_path ? `<img src="${esc(publicUrl(t.photo_path))}" alt="">` : ''}
+        ${(t.photo_paths?.length ? t.photo_paths : t.photo_path ? [t.photo_path] : []).map((pp) => `<img src="${esc(publicUrl(pp))}" alt="">`).join('')}
         <footer><b>${esc(t.name)}</b> · ${esc(t.relationship)}${t.location ? ' · ' + esc(t.location) : ''} · ${esc(fmtDate(t.created_at))}</footer>
       </article>`).join('') : '<p class="empty">No published tributes yet.</p>'}`;
 </script>
