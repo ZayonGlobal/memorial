@@ -36,5 +36,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/tribute/:id",
+      "destination": "/api/tribute-preview?id=:id"
+    }
   ]
 }
