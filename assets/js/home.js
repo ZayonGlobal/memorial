@@ -164,6 +164,7 @@ ${s.show_service && funeralEvents.length ? `<section class="fun" id="funeral" ar
               <span class="post-who"><b>${esc(t.name)}</b><small>${esc(t.relationship)}${t.location ? ' · ' + esc(t.location) : ''}</small></span>
               <time datetime="${esc(t.created_at)}">${esc(fmtDate(t.created_at))}</time></header>
             <div class="post-body ${(t.message || "").length > 420 || (t.message || "").split("\n").length > 7 ? "clamp-6" : ""}"><p>${esc(t.message)}</p></div>
+            <a class="post-more" style="display:inline-flex;align-items:center;gap:6px;min-height:44px" href="/tributes?tribute=${encodeURIComponent(t.id)}">Read more ${icon.right(16)}</a>
           </article>`).join('') : '<p class="empty thread-empty">Be the first to leave a few words in his memory.</p>'}
         </div>
         <div class="rem-links">
