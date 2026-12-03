@@ -6,6 +6,9 @@ await layout('tributes');
 
 const RELS = ['Family', 'Friend', 'Colleague', 'Church / Mosque / Community', 'Mentee', 'Neighbour', 'Other'];
 const PAGE = 10;
+const targetId = new URLSearchParams(location.search).get('tribute');
+let locating = Boolean(targetId);
+const tributeUrl = (id) => new URL('/tributes?tribute=' + encodeURIComponent(id), location.origin).href;
 
 main.innerHTML = `
 <section class="dark">
@@ -66,7 +69,7 @@ function photoBlock(t) {
 }
 function post(t) {
   const long = (t.message || '').length > 700 || (t.message || '').split('\n').length > 9;
-  return `<article class="post ${t.featured ? 'pinned' : ''} reveal">
+  return `<article id="tribute-${esc(t.id)}" tabindex="-1" style="scroll-margin-top:110px" class="post ${t.featured ? 'pinned' : ''} reveal">
     ${t.featured ? `<p class="post-pin">${icon.pin()}Pinned by the family</p>` : ''}
     <header class="post-head">
       <span class="post-av" aria-hidden="true">${esc(initials(t.name))}</span>
@@ -76,21 +79,26 @@ function post(t) {
     <div class="post-body ${long ? 'clamp' : ''}"><p>${esc(t.message)}</p></div>
     ${long ? '<button type="button" class="post-more" data-more aria-expanded="false">Continue reading</button>' : ''}
     ${photoBlock(t)}
+    <footer style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;padding-top:12px;border-top:1px solid #ecdfd2">
+      <span style="font-size:13px;font-weight:600">Share tribute</span>
+      <a class="post-more" style="display:inline-flex;align-items:center;min-height:44px" href="https://wa.me/?text=${encodeURIComponent('A tribute to Pastor Israel Oludare Odusina — shared by ' + t.name + '\n' + tributeUrl(t.id))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+      <button class="post-more" style="min-height:44px" type="button" data-copy="${esc(tributeUrl(t.id))}">Copy link</button>
+    </footer>
   </article>`;
 }
 let page = 0, done = false, busy = false;
 async function load() {
-  if (busy || done) return;
+  if (busy || done) return false;
   busy = true;
   const list = $('#list'), end = $('#tend');
   end.textContent = 'Loading tributes…'; end.className = 'thread-end loading';
   const from = page * PAGE;
   const { data, error, count } = await sb.from('memorial_tributes')
     .select('id,name,relationship,location,message,photo_path,photo_paths,created_at,featured', page === 0 ? { count: 'exact' } : undefined)
-    .eq('status', 'approved').order('featured', { ascending: false }).order('created_at', { ascending: false })
+    .eq('status', 'approved').order('featured', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: true })
     .range(from, from + PAGE - 1);
   busy = false;
-  if (error) { console.error(error); end.className = 'thread-end'; end.textContent = ''; if (page === 0) list.innerHTML = '<p class="empty">Tributes could not be loaded. Please refresh the page.</p>'; $('#more').hidden = page === 0; return; }
+  if (error) { console.error(error); end.className = 'thread-end'; end.textContent = ''; if (page === 0) list.innerHTML = '<p class="empty">Tributes could not be loaded. Please refresh the page.</p>'; $('#more').hidden = page === 0; return false; }
   if (page === 0 && typeof count === 'number') $('#tcount').textContent = count ? `${count} ${count === 1 ? 'tribute' : 'tributes'}` : '';
   if (page === 0 && !data.length) {
     list.innerHTML = '<p class="empty thread-empty">No tributes yet. Be the first to share a few words.</p>';
@@ -101,13 +109,20 @@ async function load() {
   end.textContent = done && page > 1 ? 'You have reached the first tribute.' : '';
   $('#more').hidden = done || 'IntersectionObserver' in window;
   reveal(list);
+  return true;
 }
 // load the next 10 as the reader nears the end; the footer stays reachable once all are shown
 if ('IntersectionObserver' in window) {
-  new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting) && page > 0) load(); }, { rootMargin: '600px 0px' }).observe($('#tend'));
+  new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting) && page > 0 && !locating) load(); }, { rootMargin: '600px 0px' }).observe($('#tend'));
 }
 $('#more').addEventListener('click', load);
-$('#list').addEventListener('click', (e) => {
+$('#list').addEventListener('click', async (e) => {
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    try { await navigator.clipboard.writeText(copy.dataset.copy); toast('Tribute link copied.'); }
+    catch { window.prompt('Copy this tribute link:', copy.dataset.copy); }
+    return;
+  }
   const m = e.target.closest('[data-more]');
   if (m) { const b = m.previousElementSibling; const open = b.classList.toggle('clamp') === false; m.textContent = open ? 'Show less' : 'Continue reading'; m.setAttribute('aria-expanded', String(open)); return; }
   const b = e.target.closest('[data-lb]');
@@ -188,7 +203,31 @@ function renderForm() {
 
 $('#heroWrite').addEventListener('click', (e) => { e.preventDefault(); openForm(true); });
 if (location.hash === '#write') renderForm(); else renderPrompt();
-await load();
+let loaded = await load();
 main.removeAttribute('aria-busy');
 reveal();
-if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+if (targetId) {
+  const findTarget = () => document.getElementById('tribute-' + targetId);
+  while (loaded && !done && !findTarget()) {
+    $('#tend').textContent = 'Finding the shared tribute…';
+    loaded = await load();
+  }
+  locating = false;
+  const target = findTarget();
+  if (target) {
+    const body = target.querySelector('.post-body');
+    const more = target.querySelector('[data-more]');
+    body?.classList.remove('clamp');
+    if (more) { more.textContent = 'Show less'; more.setAttribute('aria-expanded', 'true'); }
+    target.style.opacity = '1';
+    target.style.transform = 'none';
+    target.style.outline = '2px solid #b59162';
+    target.style.outlineOffset = '3px';
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    setTimeout(() => { target.style.outline = ''; target.style.outlineOffset = ''; }, 5000);
+    if (!done) $('#more').hidden = false;
+  } else {
+    toast(loaded ? 'This tribute is no longer publicly available.' : 'Could not locate this tribute. Please refresh and try again.');
+  }
+} else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
