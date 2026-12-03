@@ -4,7 +4,7 @@ const MAXP = 6; // photos per tribute
 const main = document.getElementById('main');
 await layout('tributes');
 
-const RELS = ['Family', 'Friend', 'Colleague', 'Church / Mosque / Community', 'Mentee', 'Neighbour', 'Other'];
+const RELS = ['Family', 'Friend', 'Colleague', 'Church / Community', 'Mentee', 'Neighbour', 'Other'];
 const PAGE = 10;
 const targetId = new URLSearchParams(location.search).get('tribute');
 let locating = Boolean(targetId);
