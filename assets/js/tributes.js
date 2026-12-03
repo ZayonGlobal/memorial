@@ -8,7 +8,7 @@ const RELS = ['Family', 'Friend', 'Colleague', 'Church / Community', 'Mentee', '
 const PAGE = 10;
 const targetId = new URLSearchParams(location.search).get('tribute');
 let locating = Boolean(targetId);
-const tributeUrl = (id) => new URL('/tributes?tribute=' + encodeURIComponent(id), location.origin).href;
+const tributeUrl = (id) => new URL('/tribute/' + encodeURIComponent(id), location.origin).href;
 function tributeShareText(t) {
   const message = String(t.message || '').trim().replace(/\s+/g, ' ');
   const chars = Array.from(message);
