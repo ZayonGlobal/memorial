@@ -9,6 +9,18 @@ const PAGE = 10;
 const targetId = new URLSearchParams(location.search).get('tribute');
 let locating = Boolean(targetId);
 const tributeUrl = (id) => new URL('/tributes?tribute=' + encodeURIComponent(id), location.origin).href;
+function tributeShareText(t) {
+  const message = String(t.message || '').trim().replace(/\s+/g, ' ');
+  const chars = Array.from(message);
+  const limit = 220;
+  let excerpt = message;
+  if (chars.length > limit) {
+    const cut = chars.slice(0, limit).join('');
+    const lastSpace = cut.lastIndexOf(' ');
+    excerpt = (lastSpace > 150 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
+  }
+  return ['*A tribute to Pastor Israel Oludare Odusina*', 'By ' + String(t.name || 'A loved one'), excerpt ? '“' + excerpt + '”' : '', 'Read the full tribute:', tributeUrl(t.id)].filter(Boolean).join('\n\n');
+}
 
 main.innerHTML = `
 <section class="dark">
@@ -81,7 +93,7 @@ function post(t) {
     ${photoBlock(t)}
     <footer style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;padding-top:12px;border-top:1px solid #ecdfd2">
       <span style="font-size:13px;font-weight:600">Share tribute</span>
-      <a class="post-more" style="display:inline-flex;align-items:center;min-height:44px" href="https://wa.me/?text=${encodeURIComponent('A tribute to Pastor Israel Oludare Odusina — shared by ' + t.name + '\n' + tributeUrl(t.id))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+      <a class="post-more" style="display:inline-flex;align-items:center;min-height:44px" href="https://wa.me/?text=${encodeURIComponent(tributeShareText(t))}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
       <button class="post-more" style="min-height:44px" type="button" data-copy="${esc(tributeUrl(t.id))}">Copy link</button>
     </footer>
   </article>`;
