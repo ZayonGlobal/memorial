@@ -51,6 +51,12 @@ main.innerHTML = `
         <button type="button" class="btn btn-outline gal-share-btn" data-share="${s.key}">${icon.plus()}Share a photo in this category</button>
       </div>
     </section>`).join('')}
+    <section class="gal-group" id="tribute-photos" aria-labelledby="tribute-photos-h">
+      <header class="gal-head"><h2 id="tribute-photos-h">Photos from Tributes</h2><span class="gal-n" id="tribute-photos-n"></span></header>
+      <p class="gal-note">Photographs shared by family and friends alongside their tributes.</p>
+      <div class="gal-body" id="tribute-photos-body"><p class="gal-wait">Loading photos…</p></div>
+      <a class="btn btn-outline" href="/tributes" style="margin-top:16px">Read the tributes</a>
+    </section>
     <div class="composer gal-share" id="upload" hidden></div>
   </div>
 </div>`;
@@ -111,8 +117,41 @@ for (const s of SECTIONS) {
   $(`#${s.key}-n`).textContent = flat[s.key].length ? plural(flat[s.key].length) : '';
 }
 
+// Approved tribute images are read directly from their original records.
+async function loadTributePhotos() {
+  const body = $('#tribute-photos-body');
+  const photos = [];
+  const seen = new Set();
+  const batch = 100;
+  let failed = false;
+  for (let offset = 0; ; offset += batch) {
+    const { data, error } = await sb.from('memorial_tributes')
+      .select('id,name,photo_path,photo_paths')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false }).order('id', { ascending: true })
+      .range(offset, offset + batch - 1);
+    if (error) { console.error(error); failed = true; break; }
+    for (const t of data || []) {
+      const paths = [...(Array.isArray(t.photo_paths) ? t.photo_paths : []), t.photo_path].filter(p => typeof p === 'string' && p.trim());
+      for (const path of paths) {
+        const src = publicUrl(path);
+        if (!src || seen.has(src)) continue;
+        seen.add(src);
+        const cap = 'Shared by ' + (t.name || 'family and friends');
+        photos.push({ src, cap, alt: cap, meta: 'Photos from Tributes' });
+      }
+    }
+    if (!data || data.length < batch) break;
+  }
+  flat.tributes = photos;
+  body.innerHTML = photos.length ? '<div class="masonry">' + photos.map((p, i) => photoBtn('tributes', p, i)).join('') + '</div>' : '<p class="empty">' + (failed ? 'Tribute photos could not be loaded. Please refresh to try again.' : 'No tribute photos have been published yet.') + '</p>';
+  if (failed && photos.length) body.insertAdjacentHTML('beforeend', '<p class="gal-note">Some tribute photos could not be loaded. Please refresh to try again.</p>');
+  $('#tribute-photos-n').textContent = photos.length ? plural(photos.length) : '';
+  body.querySelectorAll('.photo img').forEach(wirePhoto);
+}
+
 // Images remain visible without relying on load events. Retry a failed thumbnail with the original.
-main.querySelectorAll('.photo img').forEach((img) => {
+function wirePhoto(img) {
   const recover = () => {
     if (img.dataset.full && img.getAttribute('src') !== img.dataset.full) {
       img.src = img.dataset.full;
@@ -122,6 +161,11 @@ main.querySelectorAll('.photo img').forEach((img) => {
   };
   img.addEventListener('error', recover);
   if (img.complete && !img.naturalWidth) recover();
+}
+main.querySelectorAll('.photo img').forEach(wirePhoto);
+loadTributePhotos().catch(err => {
+  console.error(err);
+  $('#tribute-photos-body').textContent = 'Tribute photos could not be loaded. Please refresh to try again.';
 });
 
 main.addEventListener('click', (e) => {
